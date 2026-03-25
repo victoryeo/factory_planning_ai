@@ -6,3 +6,5 @@ build/
 *.pyc
 __pycache__/
 .next/
+*.pem
+users.json
