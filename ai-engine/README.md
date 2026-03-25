@@ -11,3 +11,7 @@
 ## Endpoints
 
 - `GET /health`
+
+## Migration
+
+python scripts/run-migrations.py

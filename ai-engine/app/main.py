@@ -1,4 +1,5 @@
 import os
+from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, HTTPException, Form
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -7,6 +8,8 @@ from .supabase_client import supabase
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 from .workflow import create_planning_router
+from passlib.context import CryptContext
+import jwt
 
 load_dotenv()
 
@@ -28,6 +31,8 @@ qwen_client = OpenAI(
   api_key=dashscope_api_key,
   base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 )
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 class ChatMessage(BaseModel):
   role: str
@@ -115,27 +120,34 @@ async def register(payload: RegisterRequest):
   name = payload.name.strip()
   if not email or "@" not in email:
     return JSONResponse(status_code=400, content={"error": "Invalid email"})
+  if not payload.password or len(payload.password) < 6:
+    return JSONResponse(status_code=400, content={"error": "Password too short"})
 
   try:
-    auth_response = supabase.auth.sign_up({
-      "email": email,
-      "password": payload.password,
-      "options": {
-        "data": {
-          "name": name,
-          "picture": payload.picture,
-        }
-      }
-    })
-    print("Auth response:", auth_response)
+    existing = supabase.table("users").select("id").eq("email", email).execute()
+    if getattr(existing, "data", None):
+      return JSONResponse(status_code=400, content={"error": "User already exists"})
+    if getattr(existing, "error", None):
+      return JSONResponse(status_code=400, content={"error": str(existing.error)})
+
+    password_hash = pwd_context.hash(payload.password)
+    insert_result = (
+      supabase.table("users")
+      .insert({
+        "email": email,
+        "password_hash": password_hash,
+        "name": name,
+        "picture": payload.picture,
+      })
+      .execute()
+    )
+    if getattr(insert_result, "error", None):
+      return JSONResponse(status_code=400, content={"error": str(insert_result.error)})
   except Exception as exc:
     message = str(exc)
     if "already registered" in message.lower() or "user already exists" in message.lower():
       return JSONResponse(status_code=400, content={"error": "User already exists"})
     return JSONResponse(status_code=400, content={"error": message})
-
-  if getattr(auth_response, "user", None) is None:
-    return JSONResponse(status_code=400, content={"error": "Registration failed"})
 
   return {"message": "Registration successful"}
 
@@ -156,29 +168,48 @@ async def token(
     return JSONResponse(status_code=400, content={"error": "Invalid email"})
 
   try:
-    auth_response = supabase.auth.sign_in_with_password({
-      "email": email_clean,
-      "password": password
-    })
+    user_result = (
+      supabase.table("users")
+      .select("id,email,password_hash,name,picture")
+      .eq("email", email_clean)
+      .limit(1)
+      .execute()
+    )
+    if getattr(user_result, "error", None):
+      return JSONResponse(status_code=401, content={"error": str(user_result.error)})
   except Exception as exc:
     message = str(exc)
     return JSONResponse(status_code=401, content={"error": message})
 
-  session = getattr(auth_response, "session", None)
-  user = getattr(auth_response, "user", None)
-
-  if session is None or user is None:
+  users = getattr(user_result, "data", None) or []
+  user = users[0] if users else None
+  if user is None:
+    return JSONResponse(status_code=401, content={"error": "Invalid credentials"})
+  if not pwd_context.verify(password, user.get("password_hash", "")):
     return JSONResponse(status_code=401, content={"error": "Invalid credentials"})
 
+  jwt_secret = os.getenv("JWT_SECRET", "")
+  if not jwt_secret:
+    return JSONResponse(status_code=500, content={"error": "Missing JWT_SECRET"})
+  expires_minutes = int(os.getenv("JWT_EXPIRES_MINUTES", "60"))
+  now = datetime.now(timezone.utc)
+  payload = {
+    "sub": str(user["id"]),
+    "email": user["email"],
+    "exp": now + timedelta(minutes=expires_minutes),
+    "iat": now,
+  }
+  token_value = jwt.encode(payload, jwt_secret, algorithm="HS256")
+
   user_info = {
-    "id": user.id,
-    "email": user.email,
-    "name": (user.user_metadata or {}).get("name", ""),
-    "picture": (user.user_metadata or {}).get("picture", None),
+    "id": user.get("id"),
+    "email": user.get("email"),
+    "name": user.get("name") or "",
+    "picture": user.get("picture"),
   }
 
   return {
-    "access_token": session.access_token,
-    "token_type": session.token_type or "bearer",
+    "access_token": token_value,
+    "token_type": "bearer",
     "user": user_info
   }
