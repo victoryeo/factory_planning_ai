@@ -274,7 +274,7 @@ export default function WorkerAssistant({ onBack }: AssistantProps) {
         {tasks.length === 0 ? (
           <div className="h-full flex items-center justify-center">
             <div className="text-center text-gray-400">
-              <p className="text-sm mt-1">Ask me anything about your child</p>
+              <p className="text-sm mt-1">Ask me anything about your work</p>
             </div>
           </div>
         ) : (

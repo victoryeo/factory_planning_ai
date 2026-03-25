@@ -7,8 +7,8 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'LangGraph Assistant',
-  description: 'Your education AI assistant',
+  title: 'Factory AI Assistant',
+  description: 'Your factory AI assistant',
 };
 
 export default function RootLayout({

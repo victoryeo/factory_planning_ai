@@ -268,7 +268,7 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
         {tasks.length === 0 ? (
           <div className="h-full flex items-center justify-center">
             <div className="text-center text-gray-400">
-              <p className="text-sm mt-1">Ask me anything about your exams</p>
+              <p className="text-sm mt-1">Ask me anything about the factory</p>
             </div>
           </div>
         ) : (
