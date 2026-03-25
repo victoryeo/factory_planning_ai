@@ -1,0 +1,10 @@
+fastapi==0.111.0
+uvicorn==0.30.1
+supabase==2.5.1
+pydantic==2.7.4
+openai>=1.0.0
+langchain==0.3.24
+langchain-community==0.3.23
+langgraph>=0.2.0
+dashscope==1.20.7
+python-dotenv==1.0.1

@@ -1,0 +1,13 @@
+# AI Engine Service (FastAPI)
+
+## Setup
+
+1. Copy `.env.example` to `.env` and set Supabase credentials (use anon key).
+2. Set `DASHSCOPE_API_KEY`, `DASHSCOPE_BASE_URL` (use `https://dashscope-intl.aliyuncs.com`), and (optionally) `QWEN_MODEL` for the default chatbot.
+3. Set `OPENAI_API_KEY` and (optionally) `OPENAI_MODEL` if you want the OpenAI endpoint.
+4. Install dependencies: `pip install -r requirements.txt`
+5. Run: `uvicorn app.main:app --reload --port 8000`
+
+## Endpoints
+
+- `GET /health`

@@ -1,0 +1,109 @@
+from typing import Literal, TypedDict
+
+from fastapi import APIRouter, HTTPException
+from langgraph.graph import END, StateGraph
+from pydantic import BaseModel
+
+
+def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str) -> APIRouter:
+  router = APIRouter()
+
+  class PlanningRequest(BaseModel):
+    input: str
+
+  class PlanningState(TypedDict):
+    input: str
+    route: Literal["planner", "assistant"]
+    response: str
+
+  def _planning_classifier(state: PlanningState) -> dict:
+    text = (state.get("input") or "").strip().lower()
+    assistant_keywords = {
+      "error", "fault", "alarm", "code", "troubleshoot", "troubleshooting",
+      "maintenance", "repair", "fix", "issue", "problem", "diagnose",
+      "safety", "compliance", "hygiene", "sanitation", "sop", "protocol",
+      "checklist", "log", "inspection", "audit", "operator", "chat"
+    }
+    planner_keywords = {
+      "plan", "schedule", "queue", "production", "batch", "batches",
+      "throughput", "capacity", "sequence", "line", "line balance",
+      "mixing", "mixer", "steamer", "drying", "dryer", "packaging",
+      "inventory", "stock", "ingredient", "expiry", "expiration",
+      "bottleneck", "downtime", "idle", "energy", "optimize", "what-if"
+    }
+
+    if any(keyword in text for keyword in assistant_keywords):
+      return {"route": "assistant"}
+    if any(keyword in text for keyword in planner_keywords):
+      return {"route": "planner"}
+    return {"route": "assistant"}
+
+  def _planning_planner_agent(state: PlanningState) -> dict:
+    completion = qwen_client.chat.completions.create(
+      model=qwen_model,
+      messages=[
+        {
+          "role": "system",
+          "content": (
+            "You are an AI Planning Agent for a noodle factory. Provide a concise, "
+            "actionable production plan that optimizes throughput and reduces waste. "
+            "Include 3-6 steps covering batch setup, machine sequence, inventory checks, "
+            "and any risks or bottlenecks. If key inputs are missing, ask 1-2 short clarifying questions."
+          )
+        },
+        {"role": "user", "content": state["input"]}
+      ]
+    )
+    reply = completion.choices[0].message.content or ""
+    return {"response": reply}
+
+  def _planning_task_agent(state: PlanningState) -> dict:
+    completion = qwen_client.chat.completions.create(
+      model=qwen_model,
+      messages=[
+        {
+          "role": "system",
+          "content": (
+            "You are the AI Floor Manager chatbot for a noodle factory. Provide practical, "
+            "step-by-step guidance for troubleshooting, safety/compliance checks, and operator support. "
+            "When relevant, output a short checklist and note any escalation to maintenance."
+          )
+        },
+        {"role": "user", "content": state["input"]}
+      ]
+    )
+    reply = completion.choices[0].message.content or ""
+    return {"response": reply}
+
+  def _planning_router(state: PlanningState) -> str:
+    return "assistant_agent" if state.get("route") == "assistant" else "planner_agent"
+
+  planning_graph = StateGraph(PlanningState)
+  planning_graph.add_node("classifier", _planning_classifier)
+  planning_graph.add_node("planner_agent", _planning_planner_agent)
+  planning_graph.add_node("assistant_agent", _planning_task_agent)
+  planning_graph.set_entry_point("classifier")
+  planning_graph.add_conditional_edges("classifier", _planning_router, {
+    "planner_agent": "planner_agent",
+    "assistant_agent": "assistant_agent"
+  })
+  planning_graph.add_edge("planner_agent", END)
+  planning_graph.add_edge("assistant_agent", END)
+  planning_workflow = planning_graph.compile()
+
+  @router.post("/planning")
+  async def planning(payload: PlanningRequest):
+    user_input = payload.input.strip() if payload.input else ""
+    if not user_input:
+      raise HTTPException(status_code=400, detail="input required")
+
+    if not dashscope_api_key:
+      raise HTTPException(status_code=500, detail="Missing DASHSCOPE_API_KEY")
+
+    try:
+      result = planning_workflow.invoke({"input": user_input})
+      return {"plan": result.get("response", "")}
+    except Exception as exc:
+      raise HTTPException(status_code=500, detail=str(exc))
+
+  return router
