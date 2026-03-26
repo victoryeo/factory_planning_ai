@@ -42,6 +42,7 @@ def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str)
     return {"route": "assistant"}
 
   def _planning_planner_agent(state: PlanningState) -> dict:
+    print("Invoking planner agent with input:", state["input"])
     completion = qwen_client.chat.completions.create(
       model=qwen_model,
       messages=[
@@ -61,12 +62,11 @@ def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str)
     return {"response": reply}
 
   def _planning_assistant_agent(state: PlanningState) -> dict:
-    #text = (state.get("input") or "").strip().lower()
+    print("Invoking assistant agent with input:", state["input"])
     worker_keywords = {
       "operator", "worker", "line worker", "trainee", "shift",
       "line", "station", "how do i", "how to", "procedure"
     }
-    #assistant_type = "worker" if any(k in text for k in worker_keywords) else "manager"
     assistant_type = (state.get("assistant_type") or "").strip().lower()
     payload = TaskMessageRequest(message=state.get("input") or "")
     result = _handle_task_message(
