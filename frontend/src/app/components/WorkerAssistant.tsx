@@ -34,7 +34,9 @@ export default function WorkerAssistant({ onBack }: AssistantProps) {
   };
 
   useEffect(() => {
-    scrollToBottom();
+    if (messages.length > 0) {
+      scrollToBottom();
+    }
   }, [messages]);
 
   const formatAssistantText = (text: string) =>
@@ -196,25 +198,25 @@ export default function WorkerAssistant({ onBack }: AssistantProps) {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-gray-100">
-      <div className="bg-blue-600 text-white p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center">
+    <div className="flex flex-col h-[calc(100vh-128px)] max-h-[calc(100vh-128px)] w-full bg-gray-100 overflow-hidden">
+      <div className="bg-gray-600 text-white p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={onBack}
-              className="mr-4 p-2 rounded-full hover:bg-blue-700"
+              className="p-2 rounded-full hover:bg-gray-700"
               aria-label="Back to menu"
             >
               ←
             </button>
-            <h1 className="text-xl font-bold">Worker Assistant</h1>
+            <h1 className="text-xl font-bold truncate">Worker Assistant</h1>
           </div>
           
         </div>
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
         {showTasks && tasks.length > 0 && (
           <div className="mb-4 p-4 bg-white rounded-lg shadow">
             <h2 className="text-lg font-semibold mb-2">Your Tasks</h2>

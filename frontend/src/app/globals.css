@@ -21,8 +21,7 @@ html, body {
   width: 100%;
   margin: 0;
   padding: 0;
-  padding-top: 64px;
-  background: #fffcdf;
+  background: #ffffff;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -32,7 +31,7 @@ html, body {
 
 body {
   color: rgb(var(--foreground-rgb));
-  background: #fffcdf;
+  background: #ffffff;
 }
 
 a {

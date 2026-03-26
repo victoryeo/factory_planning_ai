@@ -234,42 +234,37 @@ export default function Home() {
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center min-h-screen max-w-1/2 h-full bg-white">
-      <div className="w-full bg-white shadow-sm px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
-        <h1 className="text-xl font-bold text-gray-800">Factory AI Assistant</h1>
-      </div>
+    <div className="flex min-h-screen w-full flex-col bg-white">
+      <div className="w-full bg-white shadow-sm px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16" />
 
-      
-      <div className="bg-white shadow-sm mx-auto px-4 sm:px-6 lg:px-8 flex justify-center h-16 items-center">
-        <h1 className="text-4xl font-bold mb-16 text-center text-gray-800">
-          Choose your assistant
-        </h1>
+      <main className={`w-full flex-1 min-h-0 ${activeAssistant ? 'bg-gray-100 p-0 overflow-hidden' : 'px-4 sm:px-6 lg:px-8 py-10'}`}>
         {!activeAssistant ? (
-          <div className="w-full max-w-6xl mx-auto">
-            <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
-              <table className="min-w-full">
-                <tbody className="bg-white">
-                  <tr>
-                    {assistants.map((assistant) => (
-                      <td key={assistant.id} className="p-4 text-center">
-                        <button
-                          onClick={() => setActiveAssistant(assistant.id as AssistantType)}
-                          className={`p-8 rounded-2xl shadow-md transition-all duration-200 flex flex-col items-center justify-center h-64 w-72 ${assistant.color} border-2 border-transparent hover:border-blue-300 transform hover:scale-105`}
-                          aria-label={`Open ${assistant.name} assistant`}
-                        >
-                          <span className="text-6xl mb-6" role="img" aria-hidden="true">
-                            {assistant.emoji}
-                          </span>
-                          <h2 className="text-2xl font-semibold text-gray-800">
-                            {assistant.name}
-                          </h2>
-                          <p className="mt-2 text-gray-600">Click to start chatting</p>
-                        </button>
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
+          <div className="w-full max-w-6xl mx-auto flex flex-col items-center">
+            <h1 className="text-4xl font-bold mb-8 text-center text-gray-800">
+              Choose your assistant
+            </h1>
+            <div className="w-full">
+              <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
+                <div className="flex flex-wrap items-center justify-center gap-8 p-6">
+                  {assistants.map((assistant) => (
+                    <div key={assistant.id} className="text-center">
+                      <button
+                        onClick={() => setActiveAssistant(assistant.id as AssistantType)}
+                        className={`p-8 rounded-2xl shadow-md transition-all duration-200 flex flex-col items-center justify-center h-64 w-72 ${assistant.color} border-2 border-transparent hover:border-blue-300 transform hover:scale-105`}
+                        aria-label={`Open ${assistant.name} assistant`}
+                      >
+                        <span className="text-6xl mb-6" role="img" aria-hidden="true">
+                          {assistant.emoji}
+                        </span>
+                        <h2 className="text-2xl font-semibold text-gray-800">
+                          {assistant.name}
+                        </h2>
+                        <p className="mt-2 text-gray-600">Click to start chatting</p>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         ) : activeAssistant === 'manager' ? (
@@ -277,7 +272,7 @@ export default function Home() {
         ) : (
           <WorkerAssistant onBack={handleBack} />
         )}
-      </div>
+      </main>
     </div>
   );
 }

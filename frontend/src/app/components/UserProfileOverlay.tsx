@@ -37,10 +37,13 @@ export default function UserProfileOverlay() {
           boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'flex-end',
+          justifyContent: 'space-between',
           padding: '0 16px',
         }}
       >
+        <div style={{ color: '#ffffff', fontSize: 18, fontWeight: 700 }}>
+          Factory AI Assistant
+        </div>
         <UserProfileTable userInfo={userInfo} onLogout={handleLogout} />
       </div>
     </>
