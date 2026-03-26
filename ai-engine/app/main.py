@@ -11,6 +11,7 @@ from .workflow import create_planning_router
 from passlib.context import CryptContext
 import jwt
 from .task_handlers import TaskMessageRequest, _handle_task_message
+from .knowledge import build_knowledge_store
 
 load_dotenv()
 
@@ -23,16 +24,22 @@ app.add_middleware(
   allow_headers=["*"],
 )
 
-openai_client = OpenAI()
+# Environment variables and clients
 openai_model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
 qwen_model = os.getenv("QWEN_MODEL", "qwen-flash")
 dashscope_api_key = os.getenv("DASHSCOPE_API_KEY", "")
+db_connection_string = os.getenv("DB_CONNECTION_STRING", "")
 
+openai_client = OpenAI()
 qwen_client = OpenAI(
   api_key=dashscope_api_key,
   base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 )
 
+build_knowledge_store(
+  knowledge_collection_name="noodle_factory_knowledge", 
+  db_connection_string=db_connection_string
+)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 class ChatMessage(BaseModel):
