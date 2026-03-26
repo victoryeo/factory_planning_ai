@@ -36,6 +36,12 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
     scrollToBottom();
   }, [messages]);
 
+  const formatAssistantText = (text: string) =>
+    text
+      .split(/\n\s*\n/)
+      .map((paragraph) => paragraph.trim())
+      .filter(Boolean);
+
   const handleFetchTasks = async () => {
     try {
       setIsLoadingTasks(true);
@@ -316,16 +322,21 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
           </div>
         )}
         {assistantMessages && (
-          <table className="max-w-xl">
-            <tbody className="bg-white">
-            <tr>
-            <td key={assistantMessages.id} className="p-4 text-center">
-            Answer: {assistantMessages.text} - {assistantMessages.timestamp.toLocaleTimeString()}
-            </td>
-            </tr>
-            </tbody>
-          </table>
-        )}          
+          <div className="max-w-xl bg-white rounded-lg p-4">
+            <div className="text-sm text-gray-500 mb-2">
+              Answer
+            </div>
+            {formatAssistantText(assistantMessages.text).map((paragraph, index) => (
+              <p 
+                key={`${assistantMessages.id}-${index}`} 
+                className="text-gray-800 whitespace-pre-wrap mb-3 last:mb-0"
+              >
+                {paragraph}
+              </p>
+            ))}
+            - {assistantMessages.timestamp.toLocaleTimeString()}
+          </div>
+        )}     
       </div>
     </div>
   );
