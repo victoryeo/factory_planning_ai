@@ -3,6 +3,7 @@ from typing import Literal, TypedDict
 from fastapi import APIRouter, HTTPException
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel
+from .task_handlers import TaskMessageRequest, _handle_task_message
 
 
 def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str) -> APIRouter:
@@ -58,22 +59,21 @@ def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str)
     return {"response": reply}
 
   def _planning_assistant_agent(state: PlanningState) -> dict:
-    completion = qwen_client.chat.completions.create(
-      model=qwen_model,
-      messages=[
-        {
-          "role": "system",
-          "content": (
-            "You are the AI Floor Manager chatbot for a noodle factory. Provide practical, "
-            "step-by-step guidance for troubleshooting, safety/compliance checks, and operator support. "
-            "When relevant, output a short checklist and note any escalation to maintenance."
-          )
-        },
-        {"role": "user", "content": state["input"]}
-      ]
+    text = (state.get("input") or "").strip().lower()
+    worker_keywords = {
+      "operator", "worker", "line worker", "trainee", "shift",
+      "line", "station", "how do i", "how to", "procedure"
+    }
+    assistant_type = "worker" if any(k in text for k in worker_keywords) else "manager"
+    payload = TaskMessageRequest(message=state.get("input") or "")
+    result = _handle_task_message(
+      assistant_type,
+      payload,
+      qwen_client=qwen_client,
+      qwen_model=qwen_model,
+      dashscope_api_key=dashscope_api_key,
     )
-    reply = completion.choices[0].message.content or ""
-    return {"response": reply}
+    return {"response": result.get("assistant_response", "")}
 
   def _planning_router(state: PlanningState) -> str:
     return "assistant_agent" if state.get("route") == "assistant" else "planner_agent"
