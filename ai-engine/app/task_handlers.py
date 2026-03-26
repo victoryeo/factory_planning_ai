@@ -29,6 +29,7 @@ def _handle_task_message(
   qwen_model: str,
   dashscope_api_key: str,
 ):
+  print(f"Handling task message for assistant_type='{assistant_type}' with input:", payload.message)
   user_message = (payload.message or "").strip()
   if not user_message:
     raise HTTPException(status_code=400, detail="message required")

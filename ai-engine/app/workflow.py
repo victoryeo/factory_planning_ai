@@ -17,6 +17,7 @@ def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str)
   class PlanningState(TypedDict):
     input: str
     route: Literal["planner", "assistant"]
+    assistant_type: str
     response: str
 
   def _planning_classifier(state: PlanningState) -> dict:
