@@ -120,6 +120,11 @@ async def manager_tasks(payload: TaskMessageRequest):
     dashscope_api_key=dashscope_api_key,
   )
 
+@app.get("/manager/tasks")
+@app.get("/manager/tasks/")
+async def manager_tasks_get():
+  return {"tasks": []}
+
 @app.post("/worker/tasks")
 @app.post("/worker/tasks/")
 async def worker_tasks(payload: TaskMessageRequest):
@@ -130,6 +135,11 @@ async def worker_tasks(payload: TaskMessageRequest):
     qwen_model=qwen_model,
     dashscope_api_key=dashscope_api_key,
   )
+
+@app.get("/worker/tasks")
+@app.get("/worker/tasks/")
+async def worker_tasks_get():
+  return {"tasks": []}
 
 @app.post("/register")
 @app.post("/register/")
