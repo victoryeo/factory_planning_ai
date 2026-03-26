@@ -10,7 +10,9 @@ def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str)
   router = APIRouter()
 
   class PlanningRequest(BaseModel):
-    input: str
+    assistant_type: Literal["manager", "worker"] | None = None
+    message: str
+    user_id: str | None = None
 
   class PlanningState(TypedDict):
     input: str
@@ -59,12 +61,13 @@ def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str)
     return {"response": reply}
 
   def _planning_assistant_agent(state: PlanningState) -> dict:
-    text = (state.get("input") or "").strip().lower()
+    #text = (state.get("input") or "").strip().lower()
     worker_keywords = {
       "operator", "worker", "line worker", "trainee", "shift",
       "line", "station", "how do i", "how to", "procedure"
     }
-    assistant_type = "worker" if any(k in text for k in worker_keywords) else "manager"
+    #assistant_type = "worker" if any(k in text for k in worker_keywords) else "manager"
+    assistant_type = (state.get("assistant_type") or "").strip().lower()
     payload = TaskMessageRequest(message=state.get("input") or "")
     result = _handle_task_message(
       assistant_type,
@@ -93,7 +96,8 @@ def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str)
 
   @router.post("/planning")
   async def planning(payload: PlanningRequest):
-    user_input = payload.input.strip() if payload.input else ""
+    user_input = payload.message.strip() if payload.message else ""
+    assistant_type = payload.assistant_type
     if not user_input:
       raise HTTPException(status_code=400, detail="input required")
 
@@ -101,8 +105,8 @@ def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str)
       raise HTTPException(status_code=500, detail="Missing DASHSCOPE_API_KEY")
 
     try:
-      result = planning_workflow.invoke({"input": user_input})
-      return {"plan": result.get("response", "")}
+      result = planning_workflow.invoke({"input": user_input, "assistant_type": assistant_type})
+      return {"assistant_response": result.get("response", "")}
     except Exception as exc:
       raise HTTPException(status_code=500, detail=str(exc))
 

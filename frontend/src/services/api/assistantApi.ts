@@ -99,8 +99,7 @@ export const deleteTask = async (
 export const chatWithAssistant = async (
   data: ChatRequest,
 ): Promise<ChatResponse> => {
-  const endpoint =
-    data.assistant_type === "manager" ? "/manager/tasks/" : "/worker/tasks/";
+  const endpoint = "/planning";
 
   console.log("access_token", localStorage.getItem("access_token"));
   const response = await apiRequest<any>(endpoint, {
@@ -110,6 +109,7 @@ export const chatWithAssistant = async (
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
+      assistant_type: data.assistant_type,
       message: data.message,
       user_id: "test_user", // You might want to get this from auth context
     }),
