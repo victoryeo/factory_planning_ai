@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ManagerAssistant from './components/ManagerAssistant';
-import UserProfileTable from './components/UserProfileTable';
 import WorkerAssistant from './components/WorkerAssistant';
 import { useSession, signOut } from 'next-auth/react';
 import { useAuth } from './contexts/AuthContext';
@@ -160,18 +159,6 @@ export default function Home() {
     }
   };
 
-  const handleLogout = () => {
-    // Clear tokens from localStorage
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('token_type');
-    localStorage.removeItem('user_info');
-    
-    setIsLoggedIn(false);
-    setActiveAssistant(null);
-    setUserInfo(null);
-    setError('');
-  };
-
   if (isLoading) {
     return (
       <div className="flex flex-1 flex-col justify-center items-center min-h-screen w-full h-full bg-white">
@@ -248,16 +235,10 @@ export default function Home() {
 
   return (
     <div className="flex flex-1 flex-col items-center min-h-screen max-w-1/2 h-full bg-white">
-      <div className="bg-white shadow-sm mx-auto px-4 sm:px-6 lg:px-8 flex justify-center h-16 items-center">
+      <div className="w-full bg-white shadow-sm px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
         <h1 className="text-xl font-bold text-gray-800">Factory AI Assistant</h1>
-        
-        {/* User Info Table */}
-        {userInfo && (
-          <div className="bg-gray-50 rounded-lg border border-gray-200 shadow-sm">
-            <UserProfileTable userInfo={userInfo} onLogout={handleLogout} />
-          </div>
-        )}
       </div>
+
       
       <div className="bg-white shadow-sm mx-auto px-4 sm:px-6 lg:px-8 flex justify-center h-16 items-center">
         <h1 className="text-4xl font-bold mb-16 text-center text-gray-800">
