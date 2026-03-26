@@ -42,8 +42,8 @@ export default function Home() {
   const { data: session, status } = useSession();
 
   const assistants: Assistant[] = [
-    { id: 'manager', name: 'Manager Assistant', emoji: '🏠', color: 'bg-green-100 hover:bg-green-200' },
-    { id: 'worker', name: 'Worker Assistant', emoji: '🎓', color: 'bg-blue-100 hover:bg-blue-200' },
+    { id: 'manager', name: 'Manager Assistant', emoji: '👔', color: 'bg-green-100 hover:bg-green-200' },
+    { id: 'worker', name: 'Worker Assistant', emoji: '👷', color: 'bg-blue-100 hover:bg-blue-200' },
   ];
 
   // Handle OAuth callback parameters
