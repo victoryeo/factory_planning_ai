@@ -57,7 +57,7 @@ def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str)
     reply = completion.choices[0].message.content or ""
     return {"response": reply}
 
-  def _planning_task_agent(state: PlanningState) -> dict:
+  def _planning_assistant_agent(state: PlanningState) -> dict:
     completion = qwen_client.chat.completions.create(
       model=qwen_model,
       messages=[
@@ -81,7 +81,7 @@ def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str)
   planning_graph = StateGraph(PlanningState)
   planning_graph.add_node("classifier", _planning_classifier)
   planning_graph.add_node("planner_agent", _planning_planner_agent)
-  planning_graph.add_node("assistant_agent", _planning_task_agent)
+  planning_graph.add_node("assistant_agent", _planning_assistant_agent)
   planning_graph.set_entry_point("classifier")
   planning_graph.add_conditional_edges("classifier", _planning_router, {
     "planner_agent": "planner_agent",
