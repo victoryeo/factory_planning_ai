@@ -39,10 +39,19 @@ def build_knowledge_store(knowledge_collection_name: str, db_connection_string: 
             # Add scores information
             if 'rm' in noodle and noodle['rm']:
                 rm = noodle['rm']
-                type = set(s['type'] for s in rm)
-                qty = sum(s['qty'] for s in rm if 'qty' in s and isinstance(s['qty'], (int, float)))
-                noodle_doc['page_content'] += f"Type: {', '.join(type)}\n"
-                noodle_doc['page_content'] += f"Quantity: {qty}\n"
+                types = [s['type'] for s in rm if 'type' in s]
+                qty_by_type = {}
+                for s in rm:
+                    t = s.get('type')
+                    q = s.get('qty')
+                    if not t or not isinstance(q, (int, float)):
+                        continue
+                    qty_by_type[t] = q
+                if types:
+                    noodle_doc['page_content'] += f"Type: {', '.join(types)}\n"
+                if qty_by_type:
+                    qty_pairs = [f"{t}: {q}" for t, q in qty_by_type.items()]
+                    noodle_doc['page_content'] += f"Quantity: {', '.join(qty_pairs)}\n"
 
             # Add metadata
             noodle_doc['metadata'] = {
