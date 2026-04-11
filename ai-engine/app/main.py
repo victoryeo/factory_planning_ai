@@ -11,7 +11,7 @@ from .workflow import create_planning_router
 from passlib.context import CryptContext
 import jwt
 from .task_handlers import TaskMessageRequest, _handle_task_message
-from .knowledge import build_knowledge_store
+from .knowledge import build_knowledge_store, count_knowledge_store_documents
 
 load_dotenv()
 
@@ -36,10 +36,16 @@ qwen_client = OpenAI(
   base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 )
 
-build_knowledge_store(
+knowledge_store = build_knowledge_store(
   knowledge_collection_name="noodle_factory_knowledge", 
   db_connection_string=db_connection_string
 )
+ks_count = count_knowledge_store_documents(
+  knowledge_collection_name="noodle_factory_knowledge", 
+  db_connection_string=db_connection_string
+)
+print(f"Knowledge store initialized with {ks_count} documents")
+
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 class ChatMessage(BaseModel):
@@ -85,7 +91,14 @@ def _system_message(
     f"{', '.join(details)}. Keep replies friendly, short, and conversational."
   )
 
-app.include_router(create_planning_router(qwen_client, qwen_model, dashscope_api_key))
+app.include_router(
+  create_planning_router(
+    qwen_client,
+    qwen_model,
+    dashscope_api_key,
+    knowledge_store=knowledge_store,
+  )
+)
 
 @app.get("/health")
 async def health():

@@ -1,12 +1,18 @@
-from typing import Literal, TypedDict
+from typing import Literal, TypedDict, List
 
 from fastapi import APIRouter, HTTPException
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel
+from langchain.schema import Document
+from langchain_postgres.vectorstores import PGVector
 from .task_handlers import TaskMessageRequest, _handle_task_message
 
-
-def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str) -> APIRouter:
+def create_planning_router(
+  qwen_client,
+  qwen_model: str,
+  dashscope_api_key: str,
+  knowledge_store: PGVector | None,
+) -> APIRouter:
   router = APIRouter()
 
   class PlanningRequest(BaseModel):
@@ -42,8 +48,23 @@ def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str)
       return {"route": "planner"}
     return {"route": "assistant"}
 
+  def _format_documents(docs: List[Document]) -> str:
+      """Format documents for prompt"""
+      if not docs:
+          return "No relevant documents found."
+      
+      formatted = []
+      for i, doc in enumerate(docs, 1):
+          formatted.append(f"Document {i}: {doc.page_content[:300]}...")
+      
+      return "\n\n".join(formatted)
+    
   def _planning_planner_agent(state: PlanningState) -> dict:
     print("Invoking planner agent with input:", state["input"])
+    relevant_docs = []
+    if knowledge_store is not None:
+      relevant_docs = knowledge_store.similarity_search(state["input"], k=3)
+    formatted_docs = _format_documents(relevant_docs)
     completion = qwen_client.chat.completions.create(
       model=qwen_model,
       messages=[
@@ -54,6 +75,8 @@ def create_planning_router(qwen_client, qwen_model: str, dashscope_api_key: str)
             "actionable production plan that optimizes throughput and reduces waste. "
             "Include 3-6 steps covering batch setup, machine sequence, inventory checks, "
             "and any risks or bottlenecks. If key inputs are missing, ask 1-2 short clarifying questions."
+            "Retrieved Factory Content:"
+            f"{formatted_docs}"
           )
         },
         {"role": "user", "content": state["input"]}

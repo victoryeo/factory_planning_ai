@@ -8,6 +8,7 @@ from langchain.schema import Document
 from langchain_postgres.vectorstores import PGVector
 from langchain_huggingface import HuggingFaceEmbeddings
 from bson import ObjectId
+from sqlalchemy import create_engine, text
 
 def build_knowledge_store(knowledge_collection_name: str, db_connection_string: str):
   knowledge_store = None
@@ -140,3 +141,71 @@ def build_knowledge_store(knowledge_collection_name: str, db_connection_string: 
   setup_pgvector_store()
   _load_factory_knowledge()
   return knowledge_store
+
+
+def count_knowledge_store_documents(knowledge_collection_name: str, db_connection_string: str) -> int:
+  """Return number of documents stored in the PGVector collection."""
+  if not db_connection_string:
+    print("⚠️ Missing DB connection string; returning 0")
+    return 0
+  try:
+    engine = create_engine(db_connection_string)
+    with engine.connect() as conn:
+      def _column_exists(table_name: str, column_name: str) -> bool:
+        return bool(
+          conn.execute(
+            text(
+              """
+              SELECT 1
+              FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND table_name = :table_name
+                AND column_name = :column_name
+              LIMIT 1
+              """
+            ),
+            {"table_name": table_name, "column_name": column_name},
+          ).scalar()
+        )
+
+      # Resolve collection primary key column across schema versions.
+      if _column_exists("langchain_pg_collection", "id"):
+        collection_pk = "id"
+      elif _column_exists("langchain_pg_collection", "uuid"):
+        collection_pk = "uuid"
+      else:
+        raise RuntimeError("langchain_pg_collection missing expected primary key column")
+
+      # Resolve embedding primary key column across schema versions.
+      if _column_exists("langchain_pg_embedding", "id"):
+        embedding_pk = "id"
+      elif _column_exists("langchain_pg_embedding", "uuid"):
+        embedding_pk = "uuid"
+      else:
+        raise RuntimeError("langchain_pg_embedding missing expected primary key column")
+
+      # Resolve embedding -> collection foreign key.
+      if _column_exists("langchain_pg_embedding", "collection_id"):
+        embedding_fk = "collection_id"
+      elif _column_exists("langchain_pg_embedding", "collection_uuid"):
+        embedding_fk = "collection_uuid"
+      else:
+        raise RuntimeError("langchain_pg_embedding missing expected collection FK column")
+
+      result = conn.execute(
+        text(
+          f"""
+          SELECT COUNT(e.{embedding_pk})
+          FROM langchain_pg_embedding e
+          JOIN langchain_pg_collection c ON e.{embedding_fk} = c.{collection_pk}
+          WHERE c.name = :name
+          """
+        ),
+        {"name": knowledge_collection_name},
+      )
+      count = result.scalar()
+    engine.dispose()
+    return int(count or 0)
+  except Exception as e:
+    print(f"❌ Failed to count knowledge store documents: {e}")
+    return 0
