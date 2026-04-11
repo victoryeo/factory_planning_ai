@@ -1,9 +1,105 @@
+import datetime
+import json
 import os
+import re
+from typing import List
+import uuid
+from xml.dom.minidom import Document
 from langchain_postgres.vectorstores import PGVector
 from langchain_huggingface import HuggingFaceEmbeddings
+from bson import ObjectId
 
 def build_knowledge_store(knowledge_collection_name: str, db_connection_string: str):
   knowledge_store = None
+
+  def _load_factory_data(self, file_path: str) -> List[Document]:
+    """Load and process data from JSON file"""
+    try:
+        print(f"Attempting to load data from: {file_path}")
+        with open(file_path, 'r', encoding='utf-8') as f:
+            try:
+                content = f.read()
+                # Remove JavaScript-style comments (// ...)
+                content = re.sub(r'//.*?$', '', content, flags=re.MULTILINE)
+                # Remove multi-line comments (/* ... */)
+                content = re.sub(r'/\*.*?\*/', '', content, flags=re.DOTALL)
+                data = json.loads(content)
+            except json.JSONDecodeError as e:
+                print(f"JSON decode error: {e}")
+                raise
+            
+        documents = []
+        for noodle in data.get('noodles', []):
+            # Create a document for the noodle's overall information
+            noodle_doc = {
+                'page_content': f"Noodle: {noodle.get('name')} (ID: {noodle.get('noodle_id')})\n                    Ingredients: {', '.join([rm['type'] for rm in noodle.get('rm', [])])}\n"
+            }
+            
+            # Add scores information
+            if 'rm' in noodle and noodle['rm']:
+                rm = noodle['rm']
+                topics = set(s['topic'] for s in rm)
+                
+                noodle_doc['page_content'] += f"RM: {', '.join(topics)}\n"
+                
+            # Add metadata
+            noodle_doc['metadata'] = {
+                'source': 'deepseek_data',
+                'noodle_id': noodle.get('noodle_id'),
+                'noodle_name': noodle.get('name'),
+                'category': self.category,
+                'user_id': self.user_id,
+                'loaded_at': datetime.now().isoformat()
+            }
+            
+            documents.append(Document(**noodle_doc))
+            
+        print(f"✅ Loaded {len(documents)} noodle records from data")
+        return documents
+              
+    except Exception as e:
+        print(f"❌ Failed to load exam data: {e}")
+        return []
+        
+  def _load_factory_knowledge() -> list[dict]:
+    """Load factory knowledge from a source (e.g., CSV, database, API)"""
+    if knowledge_store is None:
+      print("⚠️ knowledge_store not available; skipping content load")
+      return
+    
+    print("Loading factory knowledge...")
+    # Load from production.json if available
+    factory_data_path = os.path.join(os.path.dirname(__file__), 'data/production.json')
+    if os.path.exists(factory_data_path):
+      print("Found factory data, loading...")
+      factory_docs = _load_factory_data(factory_data_path)
+      if factory_docs:
+          try:
+              for doc in factory_docs:
+                  # Ensure metadata exists
+                  if not hasattr(doc, 'metadata') or doc.metadata is None:
+                      doc.metadata = {}
+
+                  # Convert UUIDs to strings in metadata
+                  if hasattr(doc, 'metadata') and doc.metadata:
+                      clean_metadata = {}
+                      for k, v in doc.metadata.items():
+                          if isinstance(v, (uuid.UUID, ObjectId)):
+                              clean_metadata[k] = str(v)
+                          elif isinstance(v, dict):
+                              # Handle nested dictionaries
+                              clean_metadata[k] = {}
+                              for nk, nv in v.items():
+                                  if isinstance(nv, (uuid.UUID, ObjectId)):
+                                      clean_metadata[k][nk] = str(nv)
+                                  else:
+                                      clean_metadata[k][nk] = nv
+                      doc.metadata = clean_metadata
+              knowledge_store.add_documents(factory_docs)
+              print(f"✅ Added {len(factory_docs)} documents from factory data")
+          except Exception as e:
+              print(f"❌ Failed to add data to knowledge store: {e}")            
+
 
   def _build_embeddings(device: str):
     return HuggingFaceEmbeddings(
@@ -36,4 +132,5 @@ def build_knowledge_store(knowledge_collection_name: str, db_connection_string: 
       print(f"❌ Knowledge store setup failed for {knowledge_collection_name}: {e}")
 
   setup_pgvector_store()
+  _load_factory_knowledge()
   return knowledge_store
