@@ -65,19 +65,20 @@ def create_planning_router(
     if knowledge_store is not None:
       relevant_docs = knowledge_store.similarity_search(state["input"], k=3)
     formatted_docs = _format_documents(relevant_docs)
+    prompt_content = (
+      "You are an AI Planning Agent for a noodle factory. Provide a concise, "
+      "actionable production plan that optimizes throughput and reduces waste. "
+      "Include 3-6 steps covering batch setup, machine sequence, inventory checks, "
+      "and any risks or bottlenecks. If key inputs are missing, ask 1-2 short clarifying questions.\n\n"
+      "Retrieved Factory Content:\n"
+      f"{formatted_docs}"
+    )
     completion = qwen_client.chat.completions.create(
       model=qwen_model,
       messages=[
         {
           "role": "system",
-          "content": (
-            "You are an AI Planning Agent for a noodle factory. Provide a concise, "
-            "actionable production plan that optimizes throughput and reduces waste. "
-            "Include 3-6 steps covering batch setup, machine sequence, inventory checks, "
-            "and any risks or bottlenecks. If key inputs are missing, ask 1-2 short clarifying questions."
-            "Retrieved Factory Content:"
-            f"{formatted_docs}"
-          )
+          "content": prompt_content
         },
         {"role": "user", "content": state["input"]}
       ]
