@@ -1,10 +1,10 @@
-import datetime
+from datetime import datetime
 import json
 import os
 import re
 from typing import List
 import uuid
-from xml.dom.minidom import Document
+from langchain.schema import Document
 from langchain_postgres.vectorstores import PGVector
 from langchain_huggingface import HuggingFaceEmbeddings
 from bson import ObjectId
@@ -12,7 +12,7 @@ from bson import ObjectId
 def build_knowledge_store(knowledge_collection_name: str, db_connection_string: str):
   knowledge_store = None
 
-  def _load_factory_data(self, file_path: str) -> List[Document]:
+  def _load_factory_data(file_path: str, category: str | None = None, user_id: str | None = None) -> List[Document]:
     """Load and process data from JSON file"""
     try:
         print(f"Attempting to load data from: {file_path}")
@@ -47,8 +47,8 @@ def build_knowledge_store(knowledge_collection_name: str, db_connection_string: 
                 'source': 'deepseek_data',
                 'noodle_id': noodle.get('noodle_id'),
                 'noodle_name': noodle.get('name'),
-                'category': self.category,
-                'user_id': self.user_id,
+                'category': category,
+                'user_id': user_id,
                 'loaded_at': datetime.now().isoformat()
             }
             
@@ -58,7 +58,7 @@ def build_knowledge_store(knowledge_collection_name: str, db_connection_string: 
         return documents
               
     except Exception as e:
-        print(f"❌ Failed to load exam data: {e}")
+        print(f"❌ Failed to load factory data: {e}")
         return []
         
   def _load_factory_knowledge() -> list[dict]:
@@ -69,7 +69,9 @@ def build_knowledge_store(knowledge_collection_name: str, db_connection_string: 
     
     print("Loading factory knowledge...")
     # Load from production.json if available
-    factory_data_path = os.path.join(os.path.dirname(__file__), 'data/production.json')
+    factory_data_path = os.path.abspath(
+      os.path.join(os.path.dirname(__file__), '..', 'data', 'production.json')
+    )
     if os.path.exists(factory_data_path):
       print("Found factory data, loading...")
       factory_docs = _load_factory_data(factory_data_path)
@@ -94,6 +96,8 @@ def build_knowledge_store(knowledge_collection_name: str, db_connection_string: 
                                       clean_metadata[k][nk] = str(nv)
                                   else:
                                       clean_metadata[k][nk] = nv
+                          else:
+                              clean_metadata[k] = v
                       doc.metadata = clean_metadata
               knowledge_store.add_documents(factory_docs)
               print(f"✅ Added {len(factory_docs)} documents from factory data")
