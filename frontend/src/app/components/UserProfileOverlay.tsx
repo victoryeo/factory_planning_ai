@@ -2,9 +2,11 @@
 
 import UserProfileTable from './UserProfileTable';
 import { useAuth } from '../contexts/AuthContext';
+import { useState } from 'react';
 
 export default function UserProfileOverlay() {
   const { isLoggedIn, isLoading, userInfo, setIsLoggedIn, setUserInfo, setError } = useAuth();
+  const [isManualMode, setIsManualMode] = useState(false);
 
   if (isLoading || !isLoggedIn || !userInfo) {
     return null;
@@ -41,8 +43,26 @@ export default function UserProfileOverlay() {
           padding: '0 16px',
         }}
       >
-        <div style={{ color: '#ffffff', fontSize: 18, fontWeight: 700 }}>
-          Factory AI Assistant
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ color: '#ffffff', fontSize: 18, fontWeight: 700 }}>
+            {isManualMode ? 'Factory Manual Planner' : 'Factory AI Assistant'}
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsManualMode((prev) => !prev)}
+            style={{
+              backgroundColor: '#ffffff',
+              color: '#1d4ed8',
+              border: '1px solid #bfdbfe',
+              borderRadius: 999,
+              padding: '6px 12px',
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Switch to {isManualMode ? 'AI Mode' : 'Manual Mode'}
+          </button>
         </div>
         <UserProfileTable userInfo={userInfo} onLogout={handleLogout} />
       </div>
