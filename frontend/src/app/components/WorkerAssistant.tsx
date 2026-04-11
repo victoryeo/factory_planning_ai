@@ -329,19 +329,23 @@ export default function WorkerAssistant({ onBack }: AssistantProps) {
           </div>
         )}
         {assistantMessages && (
-          <div className="max-w-xl bg-white rounded-lg p-4">
+          <div className="w-full max-w-xl bg-white rounded-lg p-4 flex flex-col max-h-64 overflow-hidden">
             <div className="text-sm text-gray-500 mb-2">
               Answer
             </div>
-            {formatAssistantText(assistantMessages.text).map((paragraph, index) => (
-              <p 
-                key={`${assistantMessages.id}-${index}`} 
-                className="text-gray-800 whitespace-pre-wrap mb-3 last:mb-0"
-              >
-                {paragraph}
-              </p>
-            ))}
-            - {assistantMessages.timestamp.toLocaleTimeString()}
+            <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+              {formatAssistantText(assistantMessages.text).map((paragraph, index) => (
+                <p 
+                  key={`${assistantMessages.id}-${index}`} 
+                  className="text-gray-800 whitespace-pre-wrap mb-3 last:mb-0"
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+            <div className="mt-2 text-xs text-gray-500 shrink-0">
+              - {assistantMessages.timestamp.toLocaleTimeString()}
+            </div>
           </div>
         )}        
       </div>

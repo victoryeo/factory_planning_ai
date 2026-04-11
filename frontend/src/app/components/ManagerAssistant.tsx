@@ -324,11 +324,11 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
           </div>
         )}
         {assistantMessages && (
-          <div className="w-full bg-white rounded-lg p-4 flex flex-col max-h-64">
+          <div className="w-full bg-white rounded-lg p-4 flex flex-col max-h-64 overflow-hidden">
             <div className="text-sm text-gray-500 mb-2">
               Answer
             </div>
-            <div className="flex-1 overflow-y-auto pr-1">
+            <div className="flex-1 min-h-0 overflow-y-auto pr-1">
               {formatAssistantText(assistantMessages.text).map((paragraph, index) => (
                 <p 
                   key={`${assistantMessages.id}-${index}`} 
@@ -338,7 +338,7 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
                 </p>
               ))}
             </div>
-            <div className="mt-2 text-xs text-gray-500">
+            <div className="mt-2 text-xs text-gray-500 shrink-0">
               - {assistantMessages.timestamp.toLocaleTimeString()}
             </div>
           </div>
