@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ManagerAssistant from './components/ManagerAssistant';
 import WorkerAssistant from './components/WorkerAssistant';
+import ManualMode from './components/ManualMode';
 import { useSession, signOut } from 'next-auth/react';
 import { useAuth } from './contexts/AuthContext';
 
@@ -235,7 +236,7 @@ export default function Home() {
   }
 
   if (isManualMode) {
-    return <div className="min-h-screen w-full bg-white" />;
+    return <ManualMode />;
   }
 
   return (
