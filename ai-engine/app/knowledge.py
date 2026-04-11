@@ -38,10 +38,11 @@ def build_knowledge_store(knowledge_collection_name: str, db_connection_string: 
             # Add scores information
             if 'rm' in noodle and noodle['rm']:
                 rm = noodle['rm']
-                topics = set(s['topic'] for s in rm)
-                
-                noodle_doc['page_content'] += f"RM: {', '.join(topics)}\n"
-                
+                type = set(s['type'] for s in rm)
+                qty = sum(s['qty'] for s in rm if 'qty' in s and isinstance(s['qty'], (int, float)))
+                noodle_doc['page_content'] += f"Type: {', '.join(type)}\n"
+                noodle_doc['page_content'] += f"Quantity: {qty}\n"
+
             # Add metadata
             noodle_doc['metadata'] = {
                 'source': 'deepseek_data',
