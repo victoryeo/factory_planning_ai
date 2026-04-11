@@ -193,7 +193,7 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
 
   return (
     <div className="flex flex-col h-[calc(100vh-128px)] max-h-[calc(100vh-128px)] w-full bg-gray-100 overflow-hidden">
-      <div className="bg-gray-600 text-white p-4">
+      <div className="sticky top-0 z-10 bg-gray-600 text-white p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <button
