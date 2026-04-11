@@ -131,7 +131,8 @@ def build_knowledge_store(knowledge_collection_name: str, db_connection_string: 
         connection=db_connection_string,
         embeddings=embeddings,
         distance_strategy="cosine",
-        use_jsonb=True
+        use_jsonb=True,
+        pre_delete_collection=True
       )
     except Exception as e:
       print(f"❌ Knowledge store setup failed for {knowledge_collection_name}: {e}")
