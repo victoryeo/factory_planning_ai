@@ -2,11 +2,18 @@
 
 import UserProfileTable from './UserProfileTable';
 import { useAuth } from '../contexts/AuthContext';
-import { useState } from 'react';
 
 export default function UserProfileOverlay() {
-  const { isLoggedIn, isLoading, userInfo, setIsLoggedIn, setUserInfo, setError } = useAuth();
-  const [isManualMode, setIsManualMode] = useState(false);
+  const {
+    isLoggedIn,
+    isLoading,
+    userInfo,
+    isManualMode,
+    setIsLoggedIn,
+    setUserInfo,
+    setError,
+    setIsManualMode,
+  } = useAuth();
 
   if (isLoading || !isLoggedIn || !userInfo) {
     return null;

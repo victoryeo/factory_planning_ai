@@ -25,6 +25,7 @@ export default function Home() {
     userInfo, 
     isLoading, 
     error, 
+    isManualMode,
     setError, 
     setIsLoggedIn, 
     setUserInfo,
@@ -231,6 +232,10 @@ export default function Home() {
         </div>
       </div>
     );
+  }
+
+  if (isManualMode) {
+    return <div className="min-h-screen w-full bg-white" />;
   }
 
   return (

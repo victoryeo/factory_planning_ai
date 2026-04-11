@@ -8,10 +8,12 @@ interface AuthContextType {
   userInfo: any;
   isLoading: boolean;
   error: string;
+  isManualMode: boolean;
   setIsLoggedIn: (value: boolean) => void;
   setUserInfo: (userInfo: any) => void;
   setError: (error: string) => void;
   setIsLoading: (isLoading: boolean) => void;
+  setIsManualMode: (value: boolean) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -21,6 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userInfo, setUserInfo] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [isManualMode, setIsManualMode] = useState(false);
   const { data: session, status } = useSession();
 
   // Update localStorage whenever userInfo changes
@@ -64,10 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         userInfo, 
         isLoading, 
         error, 
+        isManualMode,
         setIsLoggedIn, 
         setUserInfo, 
         setError,
-        setIsLoading 
+        setIsLoading,
+        setIsManualMode
       }}
     >
       {children}
