@@ -1,0 +1,31 @@
+{
+  "noodles": [
+    {
+      "noodle_id": "LU-N-C-002",
+      "name": "HK Claypot Noodles",
+      "rm": [
+        {"id": "RM-NWF01", "type": "Flour", "qty": 25},
+        {"id": "RM-CS01", "type": "Starch 1", "qty": 2.5},
+        {"id": "RM-MA06", "type": "Salt", "qty": 0}
+      ]
+    },
+    {
+      "noodle_id": "LU-N-CM-002",
+      "name": "HK CLAYPOT MEE SUAR",
+      "rm": [
+        {"id": "RM-NWF01", "type": "Flour", "qty": 25},
+        {"id": "RM-CS01", "type": "Starch 1", "qty": 2.5},
+        {"id": "RM-MA06", "type": "Salt", "qty": 0}
+      ]
+    },    
+    {
+      "noodle_id": "LU-N-CS-002",
+      "name": "HK Steamboat Noodles",
+      "rm": [
+        {"id": "RM-NWF01", "type": "Flour", "qty": 25},
+        {"id": "RM-CS01", "type": "Starch 1", "qty": 2.5},
+        {"id": "RM-MA06", "type": "Salt", "qty": 0}
+      ]
+    }
+  ]
+}
