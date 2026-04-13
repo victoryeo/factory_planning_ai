@@ -72,6 +72,7 @@ def create_planning_router(
       "and any risks or bottlenecks. If key inputs are missing, ask 1-2 short clarifying questions.\n\n"
       "Retrieved Factory Content:\n"
       f"{formatted_docs}"
+      "Treat Raw material types same as ingredients, and quantities as critical information for planning. If you see them, incorporate them into the plan and highlight any potential issues (e.g., insufficient quantity, missing ingredient)."
     )
     completion = qwen_client.chat.completions.create(
       model=qwen_model,
