@@ -23,7 +23,7 @@ from mcp.client.stdio import stdio_client
 async def lifespan(app: FastAPI):
     #global mcp_session
     # Define server parameters (e.g., a local python script acting as an MCP server)
-    params = StdioServerParameters(command="python", args=["my_mcp_server.py"])
+    params = StdioServerParameters(command="python", args=["mcp/mcp_server.py", "--run-server"])
     
     async with stdio_client(params) as (read, write):
         async with ClientSession(read, write) as session:
