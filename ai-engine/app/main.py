@@ -48,15 +48,33 @@ app.add_middleware(
 )
 
 @app.get("/toolchat")
-async def toolchat(query: str, tool_name: str = "some_tool"):
+async def toolchat(query: str = None, 
+                   tool_name: str = "some_tool", 
+                   a: float = None, 
+                   b: float = None):
     if not hasattr(app.state, 'mcp_session') or not app.state.mcp_session:
       raise HTTPException(503, "MCP not ready")
     
-    try:  # ✅ Add this
-      result = await app.state.mcp_session.call_tool(tool_name, {"query": query})
-      return result
+    # Map tool names to their expected parameters
+    tool_params = {
+        "get_greeting": {"name": query},      # Map 'query' to 'name'
+        "add_numbers": {"a": a, "b": b},  # You'll need to parse this better
+        "call_odoo_api": {"endpoint": "/api/odoo", "data": {"query": query}}
+    }
+    
+    # Get the correct parameters for the requested tool
+    arguments = tool_params.get(tool_name, {"query": query})
+    print(f"Calling tool '{tool_name}' with arguments: {arguments}")
+    try:
+        result = await app.state.mcp_session.call_tool(tool_name, arguments)
+        
+        # Extract and return just the text response
+        if hasattr(result, 'content') and len(result.content) > 0:
+            return {"response": result.content[0].text}
+        return {"response": str(result)}
+        
     except Exception as e:
-      raise HTTPException(500, f"MCP call failed: {str(e)}")
+        raise HTTPException(500, f"MCP call failed: {str(e)}")
 
 # Environment variables and clients
 openai_model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
