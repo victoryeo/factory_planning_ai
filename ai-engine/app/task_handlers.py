@@ -45,6 +45,7 @@ def _handle_task_message(
       ],
     )
     reply = completion.choices[0].message.content or ""
-    return {"assistant_response": reply}
+    #print("Received completion response:", reply)
+    return {"response": reply}
   except Exception as exc:
     raise HTTPException(status_code=500, detail=str(exc))

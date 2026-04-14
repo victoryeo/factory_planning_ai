@@ -22,13 +22,13 @@ def create_planning_router(
 
   class PlanningState(TypedDict):
     input: str
-    route: Literal["planner", "assistant"]
+    route: Literal["planner", "task"]
     assistant_type: str
     response: str
 
   def _planning_classifier(state: PlanningState) -> dict:
     text = (state.get("input") or "").strip().lower()
-    assistant_keywords = {
+    task_keywords = {
       "error", "fault", "alarm", "code", "troubleshoot", "troubleshooting",
       "maintenance", "repair", "fix", "issue", "problem", "diagnose",
       "safety", "compliance", "hygiene", "sanitation", "sop", "protocol",
@@ -38,15 +38,15 @@ def create_planning_router(
       "plan", "schedule", "queue", "production", "batch", "batches",
       "throughput", "capacity", "sequence", "line", "line balance",
       "mixing", "mixer", "steamer", "drying", "dryer", "packaging",
-      "inventory", "stock", "ingredient", "expiry", "expiration",
+      "inventory", "stock", "ingredient", "expiry", "expiration", "raw material",
       "bottleneck", "downtime", "idle", "energy", "optimize", "what-if"
     }
 
-    if any(keyword in text for keyword in assistant_keywords):
-      return {"route": "assistant"}
+    if any(keyword in text for keyword in task_keywords):
+      return {"route": "task"}
     if any(keyword in text for keyword in planner_keywords):
       return {"route": "planner"}
-    return {"route": "assistant"}
+    return {"route": "task"}
 
   def _format_documents(docs: List[Document]) -> str:
       """Format documents for prompt"""
@@ -87,8 +87,8 @@ def create_planning_router(
     reply = completion.choices[0].message.content or ""
     return {"response": reply}
 
-  def _planning_assistant_agent(state: PlanningState) -> dict:
-    print("Invoking assistant agent with input:", state["input"])
+  def _planning_task_agent(state: PlanningState) -> dict:
+    print("Invoking task agent with input:", state["input"])
     worker_keywords = {
       "operator", "worker", "line worker", "trainee", "shift",
       "line", "station", "how do i", "how to", "procedure"
@@ -102,22 +102,22 @@ def create_planning_router(
       qwen_model=qwen_model,
       dashscope_api_key=dashscope_api_key,
     )
-    return {"response": result.get("assistant_response", "")}
+    return {"response": result.get("response", "")}
 
   def _planning_router(state: PlanningState) -> str:
-    return "assistant_agent" if state.get("route") == "assistant" else "planner_agent"
+    return "task_agent" if state.get("route") == "task" else "planner_agent"
 
   planning_graph = StateGraph(PlanningState)
   planning_graph.add_node("classifier", _planning_classifier)
   planning_graph.add_node("planner_agent", _planning_planner_agent)
-  planning_graph.add_node("assistant_agent", _planning_assistant_agent)
+  planning_graph.add_node("task_agent", _planning_task_agent)
   planning_graph.set_entry_point("classifier")
   planning_graph.add_conditional_edges("classifier", _planning_router, {
     "planner_agent": "planner_agent",
-    "assistant_agent": "assistant_agent"
+    "task_agent": "task_agent"
   })
   planning_graph.add_edge("planner_agent", END)
-  planning_graph.add_edge("assistant_agent", END)
+  planning_graph.add_edge("task_agent", END)
   planning_workflow = planning_graph.compile()
 
   @router.post("/planning")
