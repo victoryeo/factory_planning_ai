@@ -8,3 +8,4 @@ __pycache__/
 .next/
 *.pem
 users.json
+.venv/
