@@ -11,6 +11,9 @@
 ## Endpoints
 
 - `GET /health`
+- `GET /toolchat`
+  curl "http://localhost:8000/toolchat?tool_name=add_numbers&a=5&b=3"
+  curl "http://localhost:8000/toolchat?query=rich&tool_name=call_odoo_api"
 
 ## Migration
 
