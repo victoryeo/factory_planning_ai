@@ -1,6 +1,15 @@
 {
   "noodles": [
     {
+      "noodle_id": "ACA-N-S-001",
+      "name": "NAT - ORIGINAL RAMEN (7.5\") (10PKT x 4BOX)/CTN",
+      "rm": [
+        {"id": "RM-NWF01", "type": "Flour", "qty": 25},
+        {"id": "RM-NWF01", "type": "Starch 1", "qty": 2.0},
+        {"id": "RM-MA06", "type": "Salt", "qty": 0.5}
+      ]
+    },
+    {
       "noodle_id": "LU-N-C-002",
       "name": "HK Claypot Noodles",
       "rm": [
