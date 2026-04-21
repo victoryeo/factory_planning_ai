@@ -79,9 +79,9 @@ def build_knowledge_store(knowledge_collection_name: str, db_connection_string: 
       return
     
     print("Loading factory knowledge...")
-    # Load from production.json if available
+    # Load from fg_recipe.json if available
     factory_data_path = os.path.abspath(
-      os.path.join(os.path.dirname(__file__), '..', 'data', 'production.json')
+      os.path.join(os.path.dirname(__file__), '..', 'data', 'fg_recipe.json')
     )
     if os.path.exists(factory_data_path):
       print("Found factory data, loading...")
