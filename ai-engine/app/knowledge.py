@@ -10,7 +10,7 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from bson import ObjectId
 from sqlalchemy import create_engine, text
 
-def build_knowledge_store(knowledge_collection_name: str, db_connection_string: str):
+def build_factory_knowledge_store(knowledge_collection_name: str, db_connection_string: str):
   knowledge_store = None
 
   def _load_factory_data(file_path: str, category: str | None = None, user_id: str | None = None) -> List[Document]:

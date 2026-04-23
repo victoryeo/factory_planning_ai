@@ -11,7 +11,7 @@ from .workflow import create_planning_router
 from passlib.context import CryptContext
 import jwt
 from .task_handlers import TaskMessageRequest, _handle_task_message
-from .knowledge import build_knowledge_store, count_knowledge_store_documents
+from .knowledge import build_factory_knowledge_store, count_knowledge_store_documents
 from contextlib import asynccontextmanager
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -88,15 +88,15 @@ qwen_client = OpenAI(
   base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 )
 
-knowledge_store = build_knowledge_store(
+factory_knowledge_store = build_factory_knowledge_store(
   knowledge_collection_name="noodle_factory_knowledge", 
   db_connection_string=db_connection_string
 )
-ks_count = count_knowledge_store_documents(
+factory_ks_count = count_knowledge_store_documents(
   knowledge_collection_name="noodle_factory_knowledge", 
   db_connection_string=db_connection_string
 )
-print(f"Knowledge store initialized with {ks_count} documents")
+print(f"Factory knowledge store initialized with {factory_ks_count} documents")
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -148,7 +148,7 @@ app.include_router(
     qwen_client,
     qwen_model,
     dashscope_api_key,
-    knowledge_store=knowledge_store,
+    knowledge_store=factory_knowledge_store,
   )
 )
 
