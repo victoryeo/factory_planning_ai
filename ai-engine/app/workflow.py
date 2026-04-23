@@ -1,11 +1,13 @@
-from typing import Literal, TypedDict, List
+from typing import Literal, List
 
 from fastapi import APIRouter, HTTPException
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel
 from langchain.schema import Document
 from langchain_postgres.vectorstores import PGVector
-from .task_handlers import TaskMessageRequest, _handle_task_message
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph import MessagesState, START
+from langchain_core.messages import AIMessage, HumanMessage, BaseMessage
 
 def create_planning_router(
   qwen_client,
@@ -19,15 +21,46 @@ def create_planning_router(
     assistant_type: Literal["manager", "worker"] | None = None
     message: str
     user_id: str | None = None
+    thread_id: str | None = None
 
-  class PlanningState(TypedDict):
+  class PlanningState(MessagesState):
     input: str
     route: Literal["planner", "task"]
-    assistant_type: str
+    assistant_type: str | None
     response: str
 
+  def _to_openai_chat_messages(messages: list[BaseMessage], max_messages: int = 12) -> list[dict]:
+    """Convert LangChain messages to OpenAI-compatible {role, content} dicts.
+
+    Only includes human/ai messages (system is set per-agent).
+    """
+    filtered: list[BaseMessage] = [m for m in (messages or []) if m.type in ("human", "ai")]
+    filtered = filtered[-max_messages:]
+    out: list[dict] = []
+    for m in filtered:
+      if m.type == "human":
+        out.append({"role": "user", "content": m.content})
+      elif m.type == "ai":
+        out.append({"role": "assistant", "content": m.content})
+    return out
+
+  def _latest_user_text(state: PlanningState) -> str:
+    text = (state.get("input") or "").strip()
+    if text:
+      return text
+    msgs = state.get("messages") or []
+    if msgs and getattr(msgs[-1], "type", None) == "human":
+      return (msgs[-1].content or "").strip()
+    return ""
+
+  def _ingest_input(state: PlanningState) -> dict:
+    user_text = _latest_user_text(state)
+    if not user_text:
+      return {}
+    return {"messages": [HumanMessage(content=user_text)], "input": user_text}
+
   def _planning_classifier(state: PlanningState) -> dict:
-    text = (state.get("input") or "").strip().lower()
+    text = _latest_user_text(state).lower()
     task_keywords = {
       "error", "fault", "alarm", "code", "troubleshoot", "troubleshooting",
       "maintenance", "repair", "fix", "issue", "problem", "diagnose",
@@ -60,10 +93,11 @@ def create_planning_router(
       return "\n\n".join(formatted)
     
   def _planning_planner_agent(state: PlanningState) -> dict:
-    print("Invoking planner agent with input:", state["input"])
+    user_text = _latest_user_text(state)
+    print("Invoking planner agent with input:", user_text)
     relevant_docs = []
     if knowledge_store is not None:
-      relevant_docs = knowledge_store.similarity_search(state["input"], k=3)
+      relevant_docs = knowledge_store.similarity_search(user_text, k=3)
     formatted_docs = _format_documents(relevant_docs)
     prompt_content = (
       "You are an AI Planning Agent for a noodle factory. Provide a concise, "
@@ -74,6 +108,7 @@ def create_planning_router(
       f"{formatted_docs}"
       "Treat Raw material types same as ingredients, and quantities as critical information for planning. If you see them, incorporate them into the plan and highlight any potential issues (e.g., insufficient quantity, missing ingredient)."
     )
+    history_messages = _to_openai_chat_messages(state.get("messages") or [])
     completion = qwen_client.chat.completions.create(
       model=qwen_model,
       messages=[
@@ -81,44 +116,61 @@ def create_planning_router(
           "role": "system",
           "content": prompt_content
         },
-        {"role": "user", "content": state["input"]}
-      ]
+        *history_messages,
+      ],
     )
     reply = completion.choices[0].message.content or ""
-    return {"response": reply}
+    return {"response": reply, "messages": [AIMessage(content=reply)]}
 
   def _planning_task_agent(state: PlanningState) -> dict:
-    print("Invoking task agent with input:", state["input"])
-    worker_keywords = {
-      "operator", "worker", "line worker", "trainee", "shift",
-      "line", "station", "how do i", "how to", "procedure"
-    }
-    assistant_type = (state.get("assistant_type") or "").strip().lower()
-    payload = TaskMessageRequest(message=state.get("input") or "")
-    result = _handle_task_message(
-      assistant_type,
-      payload,
-      qwen_client=qwen_client,
-      qwen_model=qwen_model,
-      dashscope_api_key=dashscope_api_key,
+    user_text = _latest_user_text(state)
+    print("Invoking task agent with input:", user_text)
+
+    assistant_type = (state.get("assistant_type") or "worker").strip().lower()
+    system_prompt = (
+      "You are an AI Floor Manager for a noodle factory. Provide concise, "
+      "actionable guidance, prioritize safety and compliance, and output any "
+      "tasks or next steps as a short bulleted list when appropriate."
+      if assistant_type == "manager"
+      else
+      "You are an AI Worker Assistant for a noodle factory. Provide clear, "
+      "step-by-step instructions, safety reminders, and confirm understanding. "
+      "If a task is unsafe or requires approval, say so and suggest escalation."
     )
-    return {"response": result.get("response", "")}
+    history_messages = _to_openai_chat_messages(state.get("messages") or [])
+    completion = qwen_client.chat.completions.create(
+      model=qwen_model,
+      messages=[
+        {"role": "system", "content": system_prompt},
+        *history_messages,
+      ],
+    )
+    reply = completion.choices[0].message.content or ""
+    return {"response": reply, "messages": [AIMessage(content=reply)]}
 
   def _planning_router(state: PlanningState) -> str:
     return "task_agent" if state.get("route") == "task" else "planner_agent"
 
+  memory = MemorySaver()
+
   planning_graph = StateGraph(PlanningState)
+  planning_graph.add_node("ingest", _ingest_input)
   planning_graph.add_node("classifier", _planning_classifier)
   planning_graph.add_node("planner_agent", _planning_planner_agent)
   planning_graph.add_node("task_agent", _planning_task_agent)
-  planning_graph.set_entry_point("classifier")
+  planning_graph.add_edge(START, "ingest")
+  planning_graph.add_edge("ingest", "classifier")
   planning_graph.add_conditional_edges("classifier", _planning_router, {
     "planner_agent": "planner_agent",
     "task_agent": "task_agent"
   })
   planning_graph.add_edge("planner_agent", END)
   planning_graph.add_edge("task_agent", END)
-  planning_workflow = planning_graph.compile()
+  try:
+    planning_workflow = planning_graph.compile(checkpointer=memory)
+  except TypeError:
+    # Backwards-compat for older langgraph versions
+    planning_workflow = planning_graph.compile(checkpoint=memory)
 
   @router.post("/planning")
   async def planning(payload: PlanningRequest):
@@ -130,8 +182,12 @@ def create_planning_router(
     if not dashscope_api_key:
       raise HTTPException(status_code=500, detail="Missing DASHSCOPE_API_KEY")
 
+    thread_id = (payload.thread_id or payload.user_id or "conversation-1").strip()
+    config = {"configurable": {"thread_id": f"planning:{thread_id}:{assistant_type or 'auto'}"}}
+
     try:
-      result = planning_workflow.invoke({"input": user_input, "assistant_type": assistant_type})
+      # assistant_type is manager or worker or None (auto)
+      result = planning_workflow.invoke({"input": user_input, "assistant_type": assistant_type}, config=config)
       return {"assistant_response": result.get("response", "")}
     except Exception as exc:
       raise HTTPException(status_code=500, detail=str(exc))
