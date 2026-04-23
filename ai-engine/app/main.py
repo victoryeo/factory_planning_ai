@@ -99,6 +99,7 @@ factory_ks_count = count_knowledge_store_documents(
 )
 print(f"Factory knowledge store initialized with {factory_ks_count} documents")
 
+"""
 hr_knowledge_store = build_hr_knowledge_store(
   knowledge_collection_name="noodle_hr_knowledge", 
   db_connection_string=db_connection_string
@@ -108,6 +109,7 @@ hr_ks_count = count_knowledge_store_documents(
   db_connection_string=db_connection_string
 )
 print(f"HR knowledge store initialized with {hr_ks_count} documents")
+"""
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
