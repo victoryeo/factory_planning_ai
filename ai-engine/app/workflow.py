@@ -29,6 +29,7 @@ def create_planning_router(
     assistant_type: str | None
     response: str
 
+  #_to_openai_chat_messages() extracts the last 12 messages for context
   def _to_openai_chat_messages(messages: list[BaseMessage], max_messages: int = 12) -> list[dict]:
     """Convert LangChain messages to OpenAI-compatible {role, content} dicts.
 
