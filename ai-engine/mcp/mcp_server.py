@@ -5,7 +5,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.client.stdio import stdio_client
 from mcp.client.session import ClientSession
 from typing import Any
-from odoo_api import search_mrp_productions
+from odoo_api import generic_call, search_mrp_productions
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -164,7 +164,14 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
                 limit=limit
             )
         else:
-            return {"status": "error", "endpoint": endpoint, "error": f"Unknown endpoint: {endpoint}"}
+            result = generic_call(
+                query=query_str,
+                base_url=base_url,
+                api_key=api_key,
+                domain=domain,
+                fields=fields,
+                limit=limit
+            )
         
         # Handle both dictionary and list responses
         if isinstance(result, dict):
