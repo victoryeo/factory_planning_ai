@@ -155,23 +155,14 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
     limit = max(1, min(limit, 200))
     
     try:
-        if query_str == "mrp.production":
-            result = search_mrp_productions(
-                base_url=base_url,
-                api_key=api_key,
-                domain=domain,
-                fields=fields,
-                limit=limit
-            )
-        else:
-            result = generic_call(
-                query=query_str,
-                base_url=base_url,
-                api_key=api_key,
-                domain=domain,
-                fields=fields,
-                limit=limit
-            )
+        result = generic_call(
+            query=query_str,
+            base_url=base_url,
+            api_key=api_key,
+            domain=domain,
+            fields=fields,
+            limit=limit
+        )
         
         # Handle both dictionary and list responses
         if isinstance(result, dict):
