@@ -164,6 +164,7 @@ app.include_router(
     qwen_model,
     dashscope_api_key,
     knowledge_store=factory_knowledge_store,
+    fastapi_app=app,
   )
 )
 

@@ -1,6 +1,7 @@
+import json
 from typing import Literal, List
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, FastAPI
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel
 from langchain.schema import Document
@@ -14,6 +15,7 @@ def create_planning_router(
   qwen_model: str,
   dashscope_api_key: str,
   knowledge_store: PGVector | None,
+  fastapi_app: FastAPI | None = None,
 ) -> APIRouter:
   router = APIRouter()
 
@@ -95,14 +97,30 @@ def create_planning_router(
       
       return "\n\n".join(formatted)
     
-  def _planning_planner_agent(state: PlanningState) -> dict:
+  async def _planning_planner_agent(state: PlanningState) -> dict:
     user_text = _latest_user_text(state)
     print("Invoking planner agent with input:", user_text)
     relevant_docs = []
-    bom_keywords = {"bom", "bill of materials", "routing", "work center"}
+    bom_keywords = {"bom", "bill of materials", "mrp", "production order", "manufacturing order", "mo", "boM"}
     if any(keyword in user_text.lower() for keyword in bom_keywords):
       print("User input contains BOM-related keywords, Make a toolcall.")
-
+      session = getattr(getattr(fastapi_app, "state", None), "mcp_session", None)
+      if session is None:
+        raise RuntimeError("MCP not ready (missing app.state.mcp_session)")
+      result = await session.call_tool(
+        "call_odoo_api",
+        {"endpoint": "json/2/mrp.bom/search_read", "data": {"query": "mrp.bom"}},
+      )
+      print("Received result from tool call:", result)
+      # Extract and return just the text response
+      if hasattr(result, 'content') and len(result.content) > 0:
+        reply_text = result.content[0].text
+      else:
+        reply_text = str(result)
+    
+    print("Tool call result text:", reply_text)
+    tool_context = f"\n\nCurrent BOM List:\n{json.dumps(reply_text, indent=2)}\n"
+        
     if knowledge_store is not None:
       relevant_docs = knowledge_store.similarity_search(user_text, k=3)
     formatted_docs = _format_documents(relevant_docs)
@@ -113,6 +131,7 @@ def create_planning_router(
       "and any risks or bottlenecks. If key inputs are missing, ask 1-2 short clarifying questions.\n\n"
       "Retrieved Factory Content:\n"
       f"{formatted_docs}"
+      f"{tool_context}"
       "Treat Raw material types same as ingredients, and quantities as critical information for planning. "
       "If you see them, incorporate them into the plan and highlight any potential issues (e.g., insufficient quantity, missing ingredient)."
     )
@@ -195,7 +214,10 @@ def create_planning_router(
 
     try:
       # assistant_type is manager or worker or None (auto)
-      result = planning_workflow.invoke({"input": user_input, "assistant_type": assistant_type}, config=config)
+      if hasattr(planning_workflow, "ainvoke"):
+        result = await planning_workflow.ainvoke({"input": user_input, "assistant_type": assistant_type}, config=config)
+      else:
+        result = planning_workflow.invoke({"input": user_input, "assistant_type": assistant_type}, config=config)
       return {"assistant_response": result.get("response", "")}
     except Exception as exc:
       raise HTTPException(status_code=500, detail=str(exc))
