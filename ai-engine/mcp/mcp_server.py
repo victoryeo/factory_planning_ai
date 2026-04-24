@@ -48,21 +48,33 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
             "error": "Missing Odoo configuration. Set ODOO_BASE_URL and ODOO_API_KEY.",
         }
 
-    query = safe_data.get("query")
+    try:
+        query = safe_data.get("query")
+    except Exception:
+        print("Warning: 'query' parameter is missing or invalid in data", file=sys.stderr)
+        query = None
+
     query_str = str(query).strip() if query is not None else ""
     if query_str:
         domain = [["display_name", "ilike", query_str]]
     else:
         domain = []
 
-    fields_in = safe_data.get("fields")
+    try:
+        fields_in = safe_data.get("fields")
+    except Exception:
+        print("Warning: 'fields' parameter is missing or invalid in data", file=sys.stderr)
+        fields_in = None
+
     fields = fields_in if isinstance(fields_in, list) and all(isinstance(f, str) for f in fields_in) else ["id", "display_name"]
 
-    limit_in = safe_data.get("limit", 20)
     try:
+        limit_in = safe_data.get("limit", 20)
         limit = int(limit_in)
     except Exception:
+        print("Warning: 'limit' parameter is missing or invalid in data", file=sys.stderr)
         limit = 20
+        
     limit = max(1, min(limit, 200))
     
     try:
@@ -74,14 +86,24 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
             limit=limit
         )
         
-        print(f"Found {len(result.get('records', []))} records")
-        
-        # Process the records
-        for record in result.get('records', []):
-            print(f"Record: {record}")
-            
-        # Return the full result if needed
-        return {"status": "success", "endpoint": endpoint, "result": result}
+        # Handle both dictionary and list responses
+        if isinstance(result, dict):
+            print(f"Dict response received with keys: {list(result.keys())}")
+            records = result.get('records', [])
+            print(f"Found {len(records)} records")
+            for record in records:
+                print(f"Record: {record}")
+            return {"status": "success", "endpoint": endpoint, "result": result}
+        elif isinstance(result, list):
+            print(f"List response received with {len(result)} items")
+            records = result
+            print(f"Found {len(records)} records")
+            for record in records:
+                print(f"Record: {record}")
+            return {"status": "success", "endpoint": endpoint, "result": {"records": records}}
+        else:
+            return {"status": "error", "endpoint": endpoint, "error": f"Unexpected result type: {type(result)}"}
+
         
     except Exception as e:
         print(f"Error: {str(e)}", file=sys.stderr)
