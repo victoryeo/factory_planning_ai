@@ -32,8 +32,8 @@ def mock_call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dic
     # Return a mock response
     return {"status": "success", "endpoint": endpoint, "received_data": safe_data}
 
-@mcp_server.tool("call_odoo_api")
-def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str, Any]:
+@mcp_server.tool("call_odoo_mrp_production")
+def call_odoo_mrp_production(endpoint: str, data: dict[str, Any] | None = None) -> dict[str, Any]:
     """ Calling an Odoo API endpoint."""
     safe_data: dict[str, Any] = data or {}
     print(f"Calling Odoo API call to {endpoint} with data: {safe_data}", file=sys.stderr)
@@ -85,6 +85,86 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
             fields=fields,
             limit=limit
         )
+        
+        # Handle both dictionary and list responses
+        if isinstance(result, dict):
+            print(f"Dict response received with keys: {list(result.keys())}")
+            records = result.get('records', [])
+            print(f"Found {len(records)} records")
+            for record in records:
+                print(f"Record: {record}")
+            return {"status": "success", "endpoint": endpoint, "result": result}
+        elif isinstance(result, list):
+            print(f"List response received with {len(result)} items")
+            records = result
+            print(f"Found {len(records)} records")
+            for record in records:
+                print(f"Record: {record}")
+            return {"status": "success", "endpoint": endpoint, "result": {"records": records}}
+        else:
+            return {"status": "error", "endpoint": endpoint, "error": f"Unexpected result type: {type(result)}"}
+
+        
+    except Exception as e:
+        print(f"Error: {str(e)}", file=sys.stderr)
+        return {"status": "error", "endpoint": endpoint, "error": str(e)}
+
+@mcp_server.tool("call_odoo_api")
+def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str, Any]:
+    """ Calling an Odoo API endpoint."""
+    safe_data: dict[str, Any] = data or {}
+    print(f"Calling Odoo API call to {endpoint} with data: {safe_data}", file=sys.stderr)
+
+    base_url = os.getenv("ODOO_BASE_URL", "").strip()
+    api_key = os.getenv("ODOO_API_KEY", "").strip()
+    print(f"Using Odoo configuration - Base URL: '{base_url}', API Key: {'set' if api_key else 'not set'}", file=sys.stderr)
+    if not base_url or not api_key:
+        return {
+            "status": "error",
+            "endpoint": endpoint,
+            "error": "Missing Odoo configuration. Set ODOO_BASE_URL and ODOO_API_KEY.",
+        }
+
+    try:
+        query = safe_data.get("query")
+    except Exception:
+        print("Warning: 'query' parameter is missing or invalid in data", file=sys.stderr)
+        query = None
+
+    query_str = str(query).strip() if query is not None else ""
+    if query_str:
+        domain = [["display_name", "ilike", query_str]]
+    else:
+        domain = []
+
+    try:
+        fields_in = safe_data.get("fields")
+    except Exception:
+        print("Warning: 'fields' parameter is missing or invalid in data", file=sys.stderr)
+        fields_in = None
+
+    fields = fields_in if isinstance(fields_in, list) and all(isinstance(f, str) for f in fields_in) else ["id", "display_name"]
+
+    try:
+        limit_in = safe_data.get("limit", 20)
+        limit = int(limit_in)
+    except Exception:
+        print("Warning: 'limit' parameter is missing or invalid in data", file=sys.stderr)
+        limit = 20
+        
+    limit = max(1, min(limit, 200))
+    
+    try:
+        if query_str == "mrp.production":
+            result = search_mrp_productions(
+                base_url=base_url,
+                api_key=api_key,
+                domain=domain,
+                fields=fields,
+                limit=limit
+            )
+        else:
+            return {"status": "error", "endpoint": endpoint, "error": f"Unknown endpoint: {endpoint}"}
         
         # Handle both dictionary and list responses
         if isinstance(result, dict):
