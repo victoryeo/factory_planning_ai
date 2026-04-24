@@ -60,7 +60,8 @@ async def toolchat(query: str = None,
     tool_params = {
         "get_greeting": {"name": query},      # Map 'query' to 'name'
         "add_numbers": {"a": a, "b": b},  # You'll need to parse this better
-        "call_odoo_api": {"endpoint": "/api/odoo", "data": {"query": query}}
+        "mock_call_odoo_api": {"endpoint": "/api/odoo", "data": {"query": query}},
+        "call_odoo_api": {"endpoint": "json/2/mrp.production/search_read", "data": {"query": query}}
     }
     
     # Get the correct parameters for the requested tool
