@@ -77,7 +77,8 @@ def create_planning_router(
       "inventory", "stock", "ingredient", "expiry", "expiration", "raw material",
       "bottleneck", "downtime", "idle", "energy", "optimize", "what-if",
       "simulate", "forecast", "predict", "suggest", "recommend",
-      "bom", "bill of materials", "routing", "work center", "mrp", "erp"
+      "bom", "bill of materials", "routing", "work center", "mrp", "erp",
+      "production order", "manufacturing order", "mo", "mrp.production", "mrp.bom"
     }
 
     if any(keyword in text for keyword in task_keywords):
@@ -101,26 +102,44 @@ def create_planning_router(
     user_text = _latest_user_text(state)
     print("Invoking planner agent with input:", user_text)
     relevant_docs = []
-    bom_keywords = {"bom", "bill of materials", "mrp", "production order", "manufacturing order", "mo", "boM"}
-    if any(keyword in user_text.lower() for keyword in bom_keywords):
-      print("User input contains BOM-related keywords, Make a toolcall.")
-      session = getattr(getattr(fastapi_app, "state", None), "mcp_session", None)
-      if session is None:
-        raise RuntimeError("MCP not ready (missing app.state.mcp_session)")
-      result = await session.call_tool(
-        "call_odoo_api",
-        {"endpoint": "json/2/mrp.bom/search_read", "data": {"query": "mrp.bom"}},
-      )
-      print("Received result from tool call:", result)
-      # Extract and return just the text response
-      if hasattr(result, 'content') and len(result.content) > 0:
-        reply_text = result.content[0].text
-      else:
-        reply_text = str(result)
-    
-    print("Tool call result text:", reply_text)
-    tool_context = f"\n\nCurrent BOM List:\n{json.dumps(reply_text, indent=2)}\n"
+    tool_context = ""
+
+    # check for keywords to decide if we need to call Odoo API tool call
+    bom_keywords = {"bom", "bill of materials", "mrp", "production order", "boM"}
+    manufacturing_keywords = {"manufacturing", "production", "batch", "manufacturing order", "mo"}
+    user_text_lower = user_text.lower()
+    # Determine which endpoint to call
+    if any(keyword in user_text_lower for keyword in bom_keywords):
+        endpoint = "json/2/mrp.bom/search_read"
+        query = "mrp.bom"
+    elif any(keyword in user_text_lower for keyword in manufacturing_keywords):
+        endpoint = "json/2/mrp.production/search_read"
+        query = "mrp.production"
+    else:
+        endpoint = None
+        query = None
+
+    # Make tool call if needed
+    if endpoint:
+        print(f"Calling Odoo API for: {endpoint}")
+        session = getattr(getattr(fastapi_app, "state", None), "mcp_session", None)
+        if session is None:
+            raise RuntimeError("MCP not ready (missing app.state.mcp_session)")
         
+        result = await session.call_tool(
+            "call_odoo_api",
+            {"endpoint": endpoint, "data": {"query": query}}
+        )
+        
+        # Extract response
+        reply_text = result.content[0].text if hasattr(result, 'content') and result.content else str(result)
+        print("Received response from tool call") 
+        print("Tool call result text:", reply_text)
+        if query in "json/2/mrp.bom/search_read":
+          tool_context = f"\n\nCurrent BOM List:\n{json.dumps(reply_text, indent=2)}\n"
+        elif query in "json/2/mrp.production/search_read":
+          tool_context = f"\n\nCurrent Production Orders:\n{json.dumps(reply_text, indent=2)}\n"
+
     if knowledge_store is not None:
       relevant_docs = knowledge_store.similarity_search(user_text, k=3)
     formatted_docs = _format_documents(relevant_docs)
