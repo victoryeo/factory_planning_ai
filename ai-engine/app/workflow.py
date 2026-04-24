@@ -73,7 +73,9 @@ def create_planning_router(
       "throughput", "capacity", "sequence", "line", "line balance",
       "mixing", "mixer", "steamer", "drying", "dryer", "packaging",
       "inventory", "stock", "ingredient", "expiry", "expiration", "raw material",
-      "bottleneck", "downtime", "idle", "energy", "optimize", "what-if"
+      "bottleneck", "downtime", "idle", "energy", "optimize", "what-if",
+      "simulate", "forecast", "predict", "suggest", "recommend",
+      "bom", "bill of materials", "routing", "work center", "mrp", "erp"
     }
 
     if any(keyword in text for keyword in task_keywords):
@@ -97,6 +99,10 @@ def create_planning_router(
     user_text = _latest_user_text(state)
     print("Invoking planner agent with input:", user_text)
     relevant_docs = []
+    bom_keywords = {"bom", "bill of materials", "routing", "work center"}
+    if any(keyword in user_text.lower() for keyword in bom_keywords):
+      print("User input contains BOM-related keywords, Make a toolcall.")
+
     if knowledge_store is not None:
       relevant_docs = knowledge_store.similarity_search(user_text, k=3)
     formatted_docs = _format_documents(relevant_docs)
@@ -107,7 +113,8 @@ def create_planning_router(
       "and any risks or bottlenecks. If key inputs are missing, ask 1-2 short clarifying questions.\n\n"
       "Retrieved Factory Content:\n"
       f"{formatted_docs}"
-      "Treat Raw material types same as ingredients, and quantities as critical information for planning. If you see them, incorporate them into the plan and highlight any potential issues (e.g., insufficient quantity, missing ingredient)."
+      "Treat Raw material types same as ingredients, and quantities as critical information for planning. "
+      "If you see them, incorporate them into the plan and highlight any potential issues (e.g., insufficient quantity, missing ingredient)."
     )
     history_messages = _to_openai_chat_messages(state.get("messages") or [])
     completion = qwen_client.chat.completions.create(
