@@ -63,19 +63,23 @@ def create_hr_router(
     return {"messages": [HumanMessage(content=user_text)], "input": user_text}
 
   def _hr_classifier(state: HRState) -> dict:
+    assistant_type = (state.get("assistant_type") or "").strip().lower()
+    if assistant_type in ("admin", "employee"):
+      return {"route": assistant_type}
+
     text = _latest_user_text(state).lower()
     admin_keywords = {
       "admin", "administrator", "employee records", "payroll",
     }
-    hr_keywords = {
+    employee_keywords = {
       "hr", "human resources", "leave policy", "benefits", "vacation", "sick leave",
     }
 
     if any(keyword in text for keyword in admin_keywords):
       return {"route": "admin"}
-    if any(keyword in text for keyword in hr_keywords):
-      return {"route": "hr"}
-    return {"route": "hr"}
+    if any(keyword in text for keyword in employee_keywords):
+      return {"route": "employee"}
+    return {"route": "employee"}
 
   def _format_documents(docs: List[Document]) -> str:
       """Format documents for prompt"""
