@@ -121,10 +121,15 @@ def create_hr_router(
     user_text = _latest_user_text(state)
     print("Invoking admin agent with input:", user_text)
 
+    if knowledge_store is not None:
+      relevant_docs = knowledge_store.similarity_search(user_text, k=3)
+    formatted_docs = _format_documents(relevant_docs)
     system_prompt = (
       "You are an AI HR Administrator for a noodle factory. Provide concise, "
       "actionable guidance, prioritize safety and compliance, and output any "
       "answer as a short bulleted list when appropriate."
+      "Retrieved HR Content:\n"
+      f"{formatted_docs}"
     )
     history_messages = _to_openai_chat_messages(state.get("messages") or [])
     completion = qwen_client.chat.completions.create(
