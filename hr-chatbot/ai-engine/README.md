@@ -16,7 +16,7 @@
   curl -X POST "http://localhost:8000/askhr" \
   -H "Content-Type: application/json" \
   -d '{
-  "message": "What is the holiday policy?",
+  "message": "What is the leave entitlement?",
   "assistant_type": "employee",
   "user_id": "user123",
   "thread_id": "conv-001"
