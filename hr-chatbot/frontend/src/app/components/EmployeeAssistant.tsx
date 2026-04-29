@@ -270,23 +270,17 @@ export default function EmployeeAssistant({ onBack }: AssistantProps) {
             </ul>
           </div>
         )}
-        (
-          <div className="h-full flex items-center justify-center">
-            <div className="text-center text-gray-400">
-              <p className="text-sm mt-1">Ask me anything about the HR policy</p>
-            </div>
+        
+        <div className="h-full flex items-center justify-center">
+          <div className="text-center text-gray-400">
+            <p className="text-sm mt-1">Ask me anything about the HR policy</p>
           </div>
-        )
+        </div>
+        
         <div ref={messagesEndRef} />
       </div>
       {/* Header */}
-      <div className="p-6 border-b border-gray-200">
-        <div className="flex items-center">
-          <div>
-            <p className="text-sm text-gray-500">How can I help you today?</p>
-          </div>
-        </div>
-      </div>
+
       {/* Input */}
       <div className="p-4 border-t border-gray-200 bg-white">
         <form onSubmit={handleSendMessage} className="flex items-center gap-2">
