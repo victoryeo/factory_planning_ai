@@ -11,7 +11,7 @@ export interface ChatMessage {
 export interface ChatRequest {
   message: string;
   conversation_id?: string;
-  assistant_type: "manager" | "employee";
+  assistant_type: "admin" | "employee";
 }
 
 export interface ChatResponse {
@@ -34,7 +34,7 @@ export interface Task {
 }
 
 export const fetchTasks = async (
-  assistantType: "manager" | "employee",
+  assistantType: "admin" | "employee",
 ): Promise<Task[]> => {
   const endpoint = `/${assistantType}/tasks`;
 
@@ -53,7 +53,7 @@ export const fetchTasks = async (
 };
 
 export const completeTask = async (
-  assistantType: "manager" | "employee",
+  assistantType: "admin" | "employee",
   taskId: string,
 ): Promise<Task> => {
   const endpoint = `/${assistantType}/tasks/${taskId}/complete`;
@@ -73,7 +73,7 @@ export const completeTask = async (
 };
 
 export const deleteTask = async (
-  assistantType: "manager" | "employee",
+  assistantType: "admin" | "employee",
   taskId: string,
 ): Promise<{ success: boolean; message: string }> => {
   const endpoint = `/${assistantType}/tasks/${taskId}/delete`;

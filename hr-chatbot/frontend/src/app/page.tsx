@@ -2,12 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import ManagerAssistant from './components/ManagerAssistant';
+import AdminAssistant from './components/AdminAssistant';
 import EmployeeAssistant from './components/EmployeeAssistant';
 import { useSession, signOut } from 'next-auth/react';
 import { useAuth } from './contexts/AuthContext';
 
-type AssistantType = 'manager' | 'employee' | null;
+type AssistantType = 'admin' | 'employee' | null;
 
 interface Assistant {
   id: string;
@@ -41,7 +41,7 @@ export default function Home() {
   const { data: session, status } = useSession();
 
   const assistants: Assistant[] = [
-    { id: 'manager', name: 'Manager Assistant', emoji: '👔', color: 'bg-green-100 hover:bg-green-200' },
+    { id: 'admin', name: 'Admin Assistant', emoji: '👔', color: 'bg-green-100 hover:bg-green-200' },
     { id: 'employee', name: 'Employee Assistant', emoji: '👷', color: 'bg-blue-100 hover:bg-blue-200' },
   ];
 
@@ -267,8 +267,8 @@ export default function Home() {
               </div>
             </div>
           </div>
-        ) : activeAssistant === 'manager' ? (
-          <ManagerAssistant onBack={handleBack} />
+        ) : activeAssistant === 'admin' ? (
+          <AdminAssistant onBack={handleBack} />
         ) : (
           <EmployeeAssistant onBack={handleBack} />
         )}

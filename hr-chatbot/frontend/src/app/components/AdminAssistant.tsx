@@ -14,7 +14,7 @@ type AssistantProps = {
   onBack: () => void;
 };
 
-export default function ManagerAssistant({ onBack }: AssistantProps) {
+export default function AdminAssistant({ onBack }: AssistantProps) {
   const [assistantMessages, setAssistantMessages] = useState<Message>(null);
   const [question, setQuestion] = useState<string>('');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -48,7 +48,7 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
     try {
       setIsLoadingTasks(true);
       setTaskError(null);
-      const fetchedTasks = await fetchTasks('manager');
+      const fetchedTasks = await fetchTasks('admin');
       setTasks(fetchedTasks);
       setShowTasks(true);
       
@@ -76,7 +76,7 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
   const handleCompleteTask = async (taskId: string) => {
     try {
       setIsCompletingTask(taskId);
-      const updatedTask = await completeTask('manager', taskId);
+      const updatedTask = await completeTask('admin', taskId);
       
       // Update the task in the local state
       setTasks(prevTasks => 
@@ -111,7 +111,7 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
 
     try {
       setDeletingTaskId(taskId);
-      const result = await deleteTask('manager', taskId);
+      const result = await deleteTask('admin', taskId);
       
       if (result.success) {
         // Remove the task from the local state
@@ -161,7 +161,7 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
       // Call the API to get assistant's response
       const response = await chatWithAssistant({
         message: inputValue,
-        assistant_type: 'manager',
+        assistant_type: 'admin',
       });
 
       const assistantMessage: Message = {
@@ -175,8 +175,6 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
       setMessages((prev) => [...prev, assistantMessage]);
       setAssistantMessages(assistantMessage)
 
-      // Fetch tasks after getting assistant's response
-      handleFetchTasks();
     } catch (error) {
       console.error('Error getting response from assistant:', error);
       
@@ -203,15 +201,8 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
             >
               ←
             </button>
-            <h1 className="text-xl font-bold truncate">Manager Assistant</h1>
+            <h1 className="text-xl font-bold truncate">Admin Assistant</h1>
           </div>
-          <button
-            onClick={handleFetchTasks}
-            disabled={isLoadingTasks}
-            className="w-full sm:w-auto px-4 py-2 bg-white text-gray-700 rounded-md font-medium hover:bg-gray-100 disabled:opacity-50"
-          >
-            {isLoadingTasks ? 'Loading...' : 'My Tasks'}
-          </button>
         </div>
       </div>
 
@@ -248,24 +239,7 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
                           </svg>
                       ): null
                       }
-                      <button
-                        onClick={(e) => handleDeleteTask(task.id, e)}
-                        disabled={deletingTaskId === task.id}
-                        className="ml-2 p-1 text-gray-400 hover:text-red-500 rounded-full hover:bg-red-50 disabled:opacity-50"
-                        title="Delete task"
-                      >
-                        {deletingTaskId === task.id ? (
-                          <svg width="1.5rem" height="1.5rem" className="w-1.5 h-1.5 text-white" viewBox="0 0 20 20" fill="currentColor">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                          </svg>
-                        ) : (
-                          <svg width="1.5rem" height="1.5rem" className="w-1.5 h-1.5 text-white" viewBox="0 0 20 20" fill="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        )}
-                        <span className="text-sm font-medium">Delete</span>
-                      </button>
+
                     </div>
                   </div>
                 </div>
@@ -273,13 +247,13 @@ export default function ManagerAssistant({ onBack }: AssistantProps) {
             </ul>
           </div>
         )}
-        (
-          <div className="h-full flex items-center justify-center">
-            <div className="text-center text-gray-400">
-              <p className="text-sm mt-1">Ask me anything about the HR policy</p>
-            </div>
+        
+        <div className="h-full flex items-center justify-center">
+          <div className="text-center text-gray-400">
+            <p className="text-sm mt-1">Ask me anything about the HR policy</p>
           </div>
-        )
+        </div>
+        
         <div ref={messagesEndRef} />
       </div>
       {/* Header */}
