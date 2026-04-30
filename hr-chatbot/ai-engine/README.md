@@ -21,6 +21,9 @@
   "user_id": "user123",
   "thread_id": "conv-001"
   }'
+- `POST /hr/knowledge/reload` (multipart PDF upload; rebuilds vector DB from `data/HR_ChatBot.pdf`)
+  curl -X POST "http://localhost:8000/hr/knowledge/reload" \
+  -F "pdf=@./data/HR_ChatBot.pdf;type=application/pdf"
 
 ## Migration
 

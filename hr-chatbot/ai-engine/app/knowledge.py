@@ -2,7 +2,7 @@ from datetime import datetime
 import json
 import os
 import re
-from typing import List
+from typing import List, Optional
 import uuid
 from langchain.schema import Document
 from langchain_postgres.vectorstores import PGVector
@@ -14,6 +14,177 @@ try:
   from langchain_text_splitters import RecursiveCharacterTextSplitter
 except Exception:  # pragma: no cover
   from langchain.text_splitter import RecursiveCharacterTextSplitter
+
+def _build_embeddings(device: str) -> HuggingFaceEmbeddings:
+  return HuggingFaceEmbeddings(
+    model_name="sentence-transformers/all-MiniLM-L6-v2",
+    model_kwargs={"device": device},
+    encode_kwargs={"device": device},
+  )
+
+def _load_hr_pdf_documents(
+  file_path: str,
+  *,
+  category: str | None = None,
+  user_id: str | None = None,
+) -> List[Document]:
+  """Load and chunk HR knowledge from a PDF file."""
+  try:
+    print(f"Attempting to load HR PDF from: {file_path}")
+    if not os.path.exists(file_path):
+      print(f"❌ HR PDF not found: {file_path}")
+      return []
+
+    try:
+      from langchain_community.document_loaders import PyPDFLoader
+    except Exception as e:
+      print(f"❌ PyPDFLoader unavailable; install `langchain-community` + `pypdf`: {e}")
+      return []
+
+    loader = PyPDFLoader(file_path)
+    page_docs = loader.load()
+
+    chunk_size = int(os.getenv("HR_KNOWLEDGE_CHUNK_SIZE", "1200") or "1200")
+    chunk_overlap = int(os.getenv("HR_KNOWLEDGE_CHUNK_OVERLAP", "200") or "200")
+    splitter = RecursiveCharacterTextSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
+    documents = splitter.split_documents(page_docs)
+
+    loaded_at = datetime.now().isoformat()
+    for doc in documents:
+      metadata = dict(doc.metadata or {})
+      metadata.update(
+        {
+          "source": os.path.basename(file_path),
+          "source_path": file_path,
+          "doc_type": "hr_pdf",
+          "category": category,
+          "user_id": user_id,
+          "loaded_at": loaded_at,
+        }
+      )
+      doc.metadata = metadata
+
+    print(f"✅ Loaded {len(documents)} HR chunks from PDF")
+    return documents
+  except Exception as e:
+    print(f"❌ Failed to load HR data: {e}")
+    return []
+
+def _sanitize_document_metadata(doc: Document) -> Document:
+  if not hasattr(doc, "metadata") or doc.metadata is None:
+    doc.metadata = {}
+  if not doc.metadata:
+    return doc
+
+  clean_metadata: dict = {}
+  for k, v in doc.metadata.items():
+    if isinstance(v, (uuid.UUID, ObjectId)):
+      clean_metadata[k] = str(v)
+    elif isinstance(v, dict):
+      clean_metadata[k] = {}
+      for nk, nv in v.items():
+        if isinstance(nv, (uuid.UUID, ObjectId)):
+          clean_metadata[k][nk] = str(nv)
+        else:
+          clean_metadata[k][nk] = nv
+    else:
+      clean_metadata[k] = v
+
+  doc.metadata = clean_metadata
+  return doc
+
+def purge_knowledge_store_collection(knowledge_collection_name: str, db_connection_string: str) -> int:
+  """Delete all embeddings for a PGVector collection (keeps the collection row)."""
+  if not db_connection_string:
+    print("⚠️ Missing DB connection string; skipping purge")
+    return 0
+
+  try:
+    engine = create_engine(db_connection_string)
+    with engine.begin() as conn:
+      def _column_exists(table_name: str, column_name: str) -> bool:
+        return bool(
+          conn.execute(
+            text(
+              """
+              SELECT 1
+              FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND table_name = :table_name
+                AND column_name = :column_name
+              LIMIT 1
+              """
+            ),
+            {"table_name": table_name, "column_name": column_name},
+          ).scalar()
+        )
+
+      if _column_exists("langchain_pg_collection", "id"):
+        collection_pk = "id"
+      elif _column_exists("langchain_pg_collection", "uuid"):
+        collection_pk = "uuid"
+      else:
+        raise RuntimeError("langchain_pg_collection missing expected primary key column")
+
+      if _column_exists("langchain_pg_embedding", "collection_id"):
+        embedding_fk = "collection_id"
+      elif _column_exists("langchain_pg_embedding", "collection_uuid"):
+        embedding_fk = "collection_uuid"
+      else:
+        raise RuntimeError("langchain_pg_embedding missing expected collection FK column")
+
+      collection_row = conn.execute(
+        text(f"SELECT {collection_pk} FROM langchain_pg_collection WHERE name = :name LIMIT 1"),
+        {"name": knowledge_collection_name},
+      ).first()
+      if not collection_row:
+        return 0
+      collection_id = collection_row[0]
+
+      result = conn.execute(
+        text(f"DELETE FROM langchain_pg_embedding WHERE {embedding_fk} = :collection_id"),
+        {"collection_id": collection_id},
+      )
+      deleted = int(getattr(result, "rowcount", 0) or 0)
+      print(f"🧹 Purged {deleted} embeddings from collection '{knowledge_collection_name}'")
+      return deleted
+  except Exception as e:
+    print(f"❌ Failed to purge knowledge store collection: {e}")
+    return 0
+  finally:
+    try:
+      engine.dispose()  # type: ignore[name-defined]
+    except Exception:
+      pass
+
+def update_hr_knowledge_store_from_pdf(
+  knowledge_store: PGVector | None,
+  *,
+  pdf_path: str,
+  knowledge_collection_name: str,
+  db_connection_string: str,
+  purge_existing: bool = True,
+  category: Optional[str] = None,
+  user_id: Optional[str] = None,
+) -> int:
+  """Replace the contents of an existing HR PGVector collection from a PDF."""
+  if knowledge_store is None:
+    raise RuntimeError("knowledge_store is not initialized")
+
+  if purge_existing:
+    purge_knowledge_store_collection(knowledge_collection_name, db_connection_string)
+
+  docs = _load_hr_pdf_documents(pdf_path, category=category, user_id=user_id)
+  if not docs:
+    return 0
+
+  try:
+    docs = [_sanitize_document_metadata(d) for d in docs]
+    knowledge_store.add_documents(docs)
+    return len(docs)
+  except Exception as e:
+    print(f"❌ Failed to add data to knowledge store: {e}")
+    return 0
 
 def count_knowledge_store_documents(knowledge_collection_name: str, db_connection_string: str) -> int:
   """Return number of documents stored in the PGVector collection."""
@@ -85,50 +256,6 @@ def count_knowledge_store_documents(knowledge_collection_name: str, db_connectio
 def build_hr_knowledge_store(knowledge_collection_name: str, db_connection_string: str):
   knowledge_store = None
 
-  def _load_hr_data(file_path: str, category: str | None = None, user_id: str | None = None) -> List[Document]:
-    """Load and process data from PDF file"""
-    try:
-        print(f"Attempting to load HR PDF from: {file_path}")
-        if not os.path.exists(file_path):
-          print(f"❌ HR PDF not found: {file_path}")
-          return []
-
-        try:
-          from langchain_community.document_loaders import PyPDFLoader
-        except Exception as e:
-          print(f"❌ PyPDFLoader unavailable; install `langchain-community` + `pypdf`: {e}")
-          return []
-
-        loader = PyPDFLoader(file_path)
-        page_docs = loader.load()
-
-        chunk_size = int(os.getenv("HR_KNOWLEDGE_CHUNK_SIZE", "1200") or "1200")
-        chunk_overlap = int(os.getenv("HR_KNOWLEDGE_CHUNK_OVERLAP", "200") or "200")
-        splitter = RecursiveCharacterTextSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
-        documents = splitter.split_documents(page_docs)
-
-        loaded_at = datetime.now().isoformat()
-        for doc in documents:
-          metadata = dict(doc.metadata or {})
-          metadata.update(
-            {
-              "source": os.path.basename(file_path),
-              "source_path": file_path,
-              "doc_type": "hr_pdf",
-              "category": category,
-              "user_id": user_id,
-              "loaded_at": loaded_at,
-            }
-          )
-          doc.metadata = metadata
-
-        print(f"✅ Loaded {len(documents)} HR chunks from PDF")
-        return documents
-              
-    except Exception as e:
-        print(f"❌ Failed to load HR data: {e}")
-        return []
-        
   def _load_hr_knowledge() -> list[dict]:
     """Load HR knowledge from a source (e.g., CSV, PDF, API)"""
     if knowledge_store is None:
@@ -142,44 +269,16 @@ def build_hr_knowledge_store(knowledge_collection_name: str, db_connection_strin
 
     if hr_data_path:
       print(f"Found HR data at {os.path.basename(hr_data_path)}, loading...")
-      hr_docs = _load_hr_data(hr_data_path)
+      hr_docs = _load_hr_pdf_documents(hr_data_path)
       if hr_docs:
           try:
-              for doc in hr_docs:
-                  # Ensure metadata exists
-                  if not hasattr(doc, 'metadata') or doc.metadata is None:
-                      doc.metadata = {}
-
-                  # Convert UUIDs to strings in metadata
-                  if hasattr(doc, 'metadata') and doc.metadata:
-                      clean_metadata = {}
-                      for k, v in doc.metadata.items():
-                          if isinstance(v, (uuid.UUID, ObjectId)):
-                              clean_metadata[k] = str(v)
-                          elif isinstance(v, dict):
-                              # Handle nested dictionaries
-                              clean_metadata[k] = {}
-                              for nk, nv in v.items():
-                                  if isinstance(nv, (uuid.UUID, ObjectId)):
-                                      clean_metadata[k][nk] = str(nv)
-                                  else:
-                                      clean_metadata[k][nk] = nv
-                          else:
-                              clean_metadata[k] = v
-                      doc.metadata = clean_metadata
+              hr_docs = [_sanitize_document_metadata(doc) for doc in hr_docs]
               knowledge_store.add_documents(hr_docs)
               print(f"✅ Added {len(hr_docs)} documents from HR data")
           except Exception as e:
               print(f"❌ Failed to add data to knowledge store: {e}")            
 
 
-  def _build_embeddings(device: str):
-    return HuggingFaceEmbeddings(
-      model_name="sentence-transformers/all-MiniLM-L6-v2",
-      model_kwargs={"device": device},
-      encode_kwargs={"device": device},
-    )
-    
   def setup_pgvector_store():
     """Setup vector store for this agent"""
     nonlocal knowledge_store

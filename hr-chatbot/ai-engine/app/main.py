@@ -1,6 +1,8 @@
 import os
+import shutil
+import tempfile
 from datetime import datetime, timedelta, timezone
-from fastapi import FastAPI, HTTPException, Form
+from fastapi import FastAPI, HTTPException, Form, UploadFile, File
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from openai import OpenAI
@@ -36,13 +38,22 @@ qwen_client = OpenAI(
   base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 )
 
-hr_knowledge_store = build_hr_knowledge_store(
-  knowledge_collection_name="noodle_hr_knowledge", 
-  db_connection_string=db_connection_string
+HR_KNOWLEDGE_COLLECTION = os.getenv("HR_KNOWLEDGE_COLLECTION", "noodle_hr_knowledge") or "noodle_hr_knowledge"
+HR_KNOWLEDGE_PDF_PATH = os.path.abspath(
+  os.path.join(os.path.dirname(__file__), "..", "data", "HR_ChatBot.pdf")
 )
+
+hr_knowledge_store = build_hr_knowledge_store(
+  knowledge_collection_name=HR_KNOWLEDGE_COLLECTION,
+  db_connection_string=db_connection_string,
+)
+app.state.hr_knowledge_store = hr_knowledge_store
+app.state.hr_knowledge_collection_name = HR_KNOWLEDGE_COLLECTION
+app.state.hr_knowledge_pdf_path = HR_KNOWLEDGE_PDF_PATH
+
 hr_ks_count = count_knowledge_store_documents(
-  knowledge_collection_name="noodle_hr_knowledge", 
-  db_connection_string=db_connection_string
+  knowledge_collection_name=HR_KNOWLEDGE_COLLECTION,
+  db_connection_string=db_connection_string,
 )
 print(f"HR knowledge store initialized with {hr_ks_count} documents")
 
@@ -104,6 +115,46 @@ app.include_router(
 @app.get("/health")
 async def health():
   return {"status": "ok"}
+
+@app.post("/hr/knowledge/reload")
+async def reload_hr_knowledge(pdf: UploadFile = File(...)):
+  """Upload a new HR_ChatBot.pdf and rebuild the PGVector collection."""
+  if not db_connection_string:
+    raise HTTPException(status_code=500, detail="Missing SUPABASE_DB_URL")
+
+  content_type = (pdf.content_type or "").lower()
+  if content_type not in ("application/pdf", "application/octet-stream"):
+    raise HTTPException(status_code=400, detail=f"Expected a PDF upload, got content_type={pdf.content_type!r}")
+
+  target_path = getattr(app.state, "hr_knowledge_pdf_path", HR_KNOWLEDGE_PDF_PATH)
+  os.makedirs(os.path.dirname(target_path), exist_ok=True)
+
+  fd, tmp_path = tempfile.mkstemp(prefix="HR_ChatBot.", suffix=".pdf", dir=os.path.dirname(target_path))
+  try:
+    with os.fdopen(fd, "wb") as f:
+      shutil.copyfileobj(pdf.file, f)
+    os.replace(tmp_path, target_path)
+  except Exception as exc:
+    try:
+      os.unlink(tmp_path)
+    except Exception:
+      pass
+    raise HTTPException(status_code=500, detail=f"Failed to save PDF: {exc}")
+
+  collection_name = getattr(app.state, "hr_knowledge_collection_name", HR_KNOWLEDGE_COLLECTION)
+  rebuilt_store = build_hr_knowledge_store(
+    knowledge_collection_name=collection_name,
+    db_connection_string=db_connection_string,
+  )
+  if rebuilt_store is None:
+    raise HTTPException(status_code=500, detail="Failed to rebuild HR knowledge store")
+
+  app.state.hr_knowledge_store = rebuilt_store
+  new_count = count_knowledge_store_documents(
+    knowledge_collection_name=collection_name,
+    db_connection_string=db_connection_string,
+  )
+  return {"status": "ok", "collection": collection_name, "documents": new_count, "pdf_path": target_path}
 
 @app.post("/chatbot")
 async def chatbot(payload: ChatRequest):

@@ -19,6 +19,11 @@ def create_hr_router(
 ) -> APIRouter:
   router = APIRouter()
 
+  def _get_knowledge_store() -> PGVector | None:
+    if fastapi_app is not None and hasattr(fastapi_app, "state"):
+      return getattr(fastapi_app.state, "hr_knowledge_store", None) or knowledge_store
+    return knowledge_store
+
   class HRRequest(BaseModel):
     assistant_type: Literal["admin", "employee"] | None = None
     message: str
@@ -97,8 +102,9 @@ def create_hr_router(
     print("Invoking employee agent with input:", user_text)
     relevant_docs = []
 
-    if knowledge_store is not None:
-      relevant_docs = knowledge_store.similarity_search(user_text, k=3)
+    store = _get_knowledge_store()
+    if store is not None:
+      relevant_docs = store.similarity_search(user_text, k=3)
     formatted_docs = _format_documents(relevant_docs)
     prompt_content = (
       "You are an AI HR Agent for a noodle factory. Provide a concise, "
@@ -124,9 +130,11 @@ def create_hr_router(
   def _hr_admin_agent(state: HRState) -> dict:
     user_text = _latest_user_text(state)
     print("Invoking admin agent with input:", user_text)
+    relevant_docs = []
 
-    if knowledge_store is not None:
-      relevant_docs = knowledge_store.similarity_search(user_text, k=3)
+    store = _get_knowledge_store()
+    if store is not None:
+      relevant_docs = store.similarity_search(user_text, k=3)
     formatted_docs = _format_documents(relevant_docs)
     system_prompt = (
       "You are an AI HR Administrator for a noodle factory. Provide concise, "
