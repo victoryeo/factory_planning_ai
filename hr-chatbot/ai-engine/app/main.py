@@ -43,9 +43,6 @@ HR_KNOWLEDGE_COLLECTION = os.getenv("HR_KNOWLEDGE_COLLECTION", "noodle_hr_knowle
 HR_KNOWLEDGE_PDF_PATH = os.path.abspath(
   os.path.join(os.path.dirname(__file__), "..", "data", "HR_ChatBot.pdf")
 )
-HR_KNOWLEDGE_UPLOAD_DIR = os.path.abspath(
-  os.path.join(os.path.dirname(__file__), "..", "data", "uploads")
-)
 
 hr_knowledge_store = build_hr_knowledge_store(
   knowledge_collection_name=HR_KNOWLEDGE_COLLECTION,
@@ -180,36 +177,29 @@ async def add_hr_knowledge(
 
   collection_name = getattr(app.state, "hr_knowledge_collection_name", HR_KNOWLEDGE_COLLECTION)
 
-  os.makedirs(HR_KNOWLEDGE_UPLOAD_DIR, exist_ok=True)
-  original_name = os.path.basename(pdf.filename or "upload.pdf")
-  safe_name = "".join(ch if (ch.isalnum() or ch in ("-", "_", ".")) else "_" for ch in original_name).strip("._")
-  if not safe_name.lower().endswith(".pdf"):
-    safe_name = f"{safe_name}.pdf" if safe_name else "upload.pdf"
-  base, ext = os.path.splitext(safe_name)
-  timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-  target_path = os.path.join(HR_KNOWLEDGE_UPLOAD_DIR, f"{base}.{timestamp}{ext}")
+  base_dir = os.path.dirname(getattr(app.state, "hr_knowledge_pdf_path", HR_KNOWLEDGE_PDF_PATH))
+  os.makedirs(base_dir, exist_ok=True)
 
-  fd, tmp_path = tempfile.mkstemp(prefix="hr_upload.", suffix=".pdf", dir=HR_KNOWLEDGE_UPLOAD_DIR)
+  fd, tmp_path = tempfile.mkstemp(prefix="hr_knowledge.", suffix=".pdf", dir=base_dir)
   try:
     with os.fdopen(fd, "wb") as f:
       shutil.copyfileobj(pdf.file, f)
-    os.replace(tmp_path, target_path)
-  except Exception as exc:
+
+    added = update_hr_knowledge_store_from_pdf(
+      store,
+      pdf_path=tmp_path,
+      knowledge_collection_name=collection_name,
+      db_connection_string=db_connection_string,
+      purge_existing=False,
+      category=category,
+      user_id=user_id,
+    )
+  finally:
     try:
       os.unlink(tmp_path)
     except Exception:
       pass
-    raise HTTPException(status_code=500, detail=f"Failed to save PDF: {exc}")
 
-  added = update_hr_knowledge_store_from_pdf(
-    store,
-    pdf_path=target_path,
-    knowledge_collection_name=collection_name,
-    db_connection_string=db_connection_string,
-    purge_existing=False,
-    category=category,
-    user_id=user_id,
-  )
   total = count_knowledge_store_documents(
     knowledge_collection_name=collection_name,
     db_connection_string=db_connection_string,
@@ -219,7 +209,7 @@ async def add_hr_knowledge(
     "collection": collection_name,
     "added_documents": added,
     "documents": total,
-    "pdf_path": target_path,
+    "pdf_name": pdf.filename,
   }
 
 @app.post("/chatbot")

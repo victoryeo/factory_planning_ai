@@ -26,7 +26,7 @@
   -F "pdf=@./data/HR_ChatBot.pdf;type=application/pdf"
 - `POST /hr/knowledge/add` (multipart PDF upload; appends to the same vector DB collection)
   curl -X POST "http://localhost:8000/hr/knowledge/add" \
-  -F "pdf=@./data/Some_Other_Policy.pdf;type=application/pdf" \
+  -F "pdf=@./data/NEW.pdf;type=application/pdf" \
   -F "category=policy" \
   -F "user_id=admin"
 
