@@ -4,6 +4,7 @@ import os
 import re
 from typing import List, Optional
 import uuid
+import hashlib
 from langchain.schema import Document
 from langchain_postgres.vectorstores import PGVector
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -22,11 +23,20 @@ def _build_embeddings(device: str) -> HuggingFaceEmbeddings:
     encode_kwargs={"device": device},
   )
 
+def sha256_file(file_path: str, *, chunk_size: int = 1024 * 1024) -> str:
+  h = hashlib.sha256()
+  with open(file_path, "rb") as f:
+    for chunk in iter(lambda: f.read(chunk_size), b""):
+      h.update(chunk)
+  return h.hexdigest()
+
 def _load_hr_pdf_documents(
   file_path: str,
   *,
   category: str | None = None,
   user_id: str | None = None,
+  source_hash: str | None = None,
+  source_filename: str | None = None,
 ) -> List[Document]:
   """Load and chunk HR knowledge from a PDF file."""
   try:
@@ -55,6 +65,8 @@ def _load_hr_pdf_documents(
       metadata.update(
         {
           "source": os.path.basename(file_path),
+          "source_filename": source_filename or os.path.basename(file_path),
+          "source_hash": source_hash,
           "source_path": file_path,
           "doc_type": "hr_pdf",
           "category": category,
@@ -166,6 +178,8 @@ def update_hr_knowledge_store_from_pdf(
   purge_existing: bool = True,
   category: Optional[str] = None,
   user_id: Optional[str] = None,
+  source_hash: Optional[str] = None,
+  source_filename: Optional[str] = None,
 ) -> int:
   """Replace the contents of an existing HR PGVector collection from a PDF."""
   if knowledge_store is None:
@@ -174,7 +188,13 @@ def update_hr_knowledge_store_from_pdf(
   if purge_existing:
     purge_knowledge_store_collection(knowledge_collection_name, db_connection_string)
 
-  docs = _load_hr_pdf_documents(pdf_path, category=category, user_id=user_id)
+  docs = _load_hr_pdf_documents(
+    pdf_path,
+    category=category,
+    user_id=user_id,
+    source_hash=source_hash,
+    source_filename=source_filename,
+  )
   if not docs:
     return 0
 
@@ -185,6 +205,87 @@ def update_hr_knowledge_store_from_pdf(
   except Exception as e:
     print(f"❌ Failed to add data to knowledge store: {e}")
     return 0
+
+def knowledge_store_has_pdf_source(
+  *,
+  knowledge_collection_name: str,
+  db_connection_string: str,
+  source_filename: str | None,
+  source_hash: str | None,
+) -> bool:
+  """Return True if the PGVector collection already contains docs for this filename+hash."""
+  if not db_connection_string or not source_hash or not source_filename:
+    return False
+
+  engine = None
+  try:
+    engine = create_engine(db_connection_string)
+    with engine.connect() as conn:
+      def _column_exists(table_name: str, column_name: str) -> bool:
+        return bool(
+          conn.execute(
+            text(
+              """
+              SELECT 1
+              FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND table_name = :table_name
+                AND column_name = :column_name
+              LIMIT 1
+              """
+            ),
+            {"table_name": table_name, "column_name": column_name},
+          ).scalar()
+        )
+
+      if _column_exists("langchain_pg_collection", "id"):
+        collection_pk = "id"
+      elif _column_exists("langchain_pg_collection", "uuid"):
+        collection_pk = "uuid"
+      else:
+        return False
+
+      if _column_exists("langchain_pg_embedding", "collection_id"):
+        embedding_fk = "collection_id"
+      elif _column_exists("langchain_pg_embedding", "collection_uuid"):
+        embedding_fk = "collection_uuid"
+      else:
+        return False
+
+      if _column_exists("langchain_pg_embedding", "cmetadata"):
+        metadata_col = "cmetadata"
+      elif _column_exists("langchain_pg_embedding", "metadata"):
+        metadata_col = "metadata"
+      else:
+        return False
+
+      row = conn.execute(
+        text(
+          f"""
+          SELECT 1
+          FROM langchain_pg_embedding e
+          JOIN langchain_pg_collection c ON e.{embedding_fk} = c.{collection_pk}
+          WHERE c.name = :name
+            AND e.{metadata_col} ->> 'source_hash' = :source_hash
+            AND e.{metadata_col} ->> 'source_filename' = :source_filename
+          LIMIT 1
+          """
+        ),
+        {
+          "name": knowledge_collection_name,
+          "source_hash": source_hash,
+          "source_filename": source_filename,
+        },
+      ).first()
+      return bool(row)
+  except Exception:
+    return False
+  finally:
+    try:
+      if engine is not None:
+        engine.dispose()
+    except Exception:
+      pass
 
 def count_knowledge_store_documents(knowledge_collection_name: str, db_connection_string: str) -> int:
   """Return number of documents stored in the PGVector collection."""
@@ -269,7 +370,16 @@ def build_hr_knowledge_store(knowledge_collection_name: str, db_connection_strin
 
     if hr_data_path:
       print(f"Found HR data at {os.path.basename(hr_data_path)}, loading...")
-      hr_docs = _load_hr_pdf_documents(hr_data_path)
+      source_hash = None
+      try:
+        source_hash = sha256_file(hr_data_path)
+      except Exception:
+        source_hash = None
+      hr_docs = _load_hr_pdf_documents(
+        hr_data_path,
+        source_hash=source_hash,
+        source_filename=os.path.basename(hr_data_path),
+      )
       if hr_docs:
           try:
               hr_docs = [_sanitize_document_metadata(doc) for doc in hr_docs]

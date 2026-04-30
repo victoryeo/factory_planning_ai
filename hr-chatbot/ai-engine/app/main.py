@@ -15,6 +15,7 @@ import jwt
 from .knowledge import count_knowledge_store_documents
 from .knowledge import build_hr_knowledge_store
 from .knowledge import update_hr_knowledge_store_from_pdf
+from .knowledge import sha256_file, knowledge_store_has_pdf_source
 
 load_dotenv()
 
@@ -134,6 +135,39 @@ async def reload_hr_knowledge(pdf: UploadFile = File(...)):
   try:
     with os.fdopen(fd, "wb") as f:
       shutil.copyfileobj(pdf.file, f)
+    new_hash = None
+    try:
+      new_hash = sha256_file(tmp_path)
+    except Exception:
+      new_hash = None
+
+    existing_hash = None
+    try:
+      if os.path.exists(target_path):
+        existing_hash = sha256_file(target_path)
+    except Exception:
+      existing_hash = None
+
+    if new_hash is not None and existing_hash is not None and new_hash == existing_hash:
+      try:
+        os.unlink(tmp_path)
+      except Exception:
+        pass
+      collection_name = getattr(app.state, "hr_knowledge_collection_name", HR_KNOWLEDGE_COLLECTION)
+      current_count = count_knowledge_store_documents(
+        knowledge_collection_name=collection_name,
+        db_connection_string=db_connection_string,
+      )
+      return {
+        "status": "skipped",
+        "reason": "same_pdf_as_current",
+        "collection": collection_name,
+        "documents": current_count,
+        "pdf_path": target_path,
+        "source_hash": new_hash,
+        "pdf_name": pdf.filename,
+      }
+
     os.replace(tmp_path, target_path)
   except Exception as exc:
     try:
@@ -155,7 +189,12 @@ async def reload_hr_knowledge(pdf: UploadFile = File(...)):
     knowledge_collection_name=collection_name,
     db_connection_string=db_connection_string,
   )
-  return {"status": "ok", "collection": collection_name, "documents": new_count, "pdf_path": target_path}
+  source_hash = None
+  try:
+    source_hash = sha256_file(target_path)
+  except Exception:
+    source_hash = None
+  return {"status": "ok", "collection": collection_name, "documents": new_count, "pdf_path": target_path, "source_hash": source_hash}
 
 @app.post("/hr/knowledge/add")
 async def add_hr_knowledge(
@@ -180,10 +219,39 @@ async def add_hr_knowledge(
   base_dir = os.path.dirname(getattr(app.state, "hr_knowledge_pdf_path", HR_KNOWLEDGE_PDF_PATH))
   os.makedirs(base_dir, exist_ok=True)
 
+  source_hash: str | None = None
+  source_filename: str | None = (pdf.filename or "").strip() or None
+  added: int = 0
+
   fd, tmp_path = tempfile.mkstemp(prefix="hr_knowledge.", suffix=".pdf", dir=base_dir)
   try:
     with os.fdopen(fd, "wb") as f:
       shutil.copyfileobj(pdf.file, f)
+
+    try:
+      source_hash = sha256_file(tmp_path)
+    except Exception:
+      source_hash = None
+
+    if knowledge_store_has_pdf_source(
+      knowledge_collection_name=collection_name,
+      db_connection_string=db_connection_string,
+      source_filename=source_filename,
+      source_hash=source_hash,
+    ):
+      total = count_knowledge_store_documents(
+        knowledge_collection_name=collection_name,
+        db_connection_string=db_connection_string,
+      )
+      return {
+        "status": "skipped",
+        "reason": "duplicate_pdf",
+        "collection": collection_name,
+        "added_documents": 0,
+        "documents": total,
+        "pdf_name": pdf.filename,
+        "source_hash": source_hash,
+      }
 
     added = update_hr_knowledge_store_from_pdf(
       store,
@@ -193,6 +261,8 @@ async def add_hr_knowledge(
       purge_existing=False,
       category=category,
       user_id=user_id,
+      source_hash=source_hash,
+      source_filename=source_filename,
     )
   finally:
     try:
@@ -210,6 +280,7 @@ async def add_hr_knowledge(
     "added_documents": added,
     "documents": total,
     "pdf_name": pdf.filename,
+    "source_hash": source_hash,
   }
 
 @app.post("/chatbot")
