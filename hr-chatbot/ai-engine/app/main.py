@@ -14,6 +14,7 @@ from passlib.context import CryptContext
 import jwt
 from .knowledge import count_knowledge_store_documents
 from .knowledge import build_hr_knowledge_store
+from .knowledge import update_hr_knowledge_store_from_pdf
 
 load_dotenv()
 
@@ -41,6 +42,9 @@ qwen_client = OpenAI(
 HR_KNOWLEDGE_COLLECTION = os.getenv("HR_KNOWLEDGE_COLLECTION", "noodle_hr_knowledge") or "noodle_hr_knowledge"
 HR_KNOWLEDGE_PDF_PATH = os.path.abspath(
   os.path.join(os.path.dirname(__file__), "..", "data", "HR_ChatBot.pdf")
+)
+HR_KNOWLEDGE_UPLOAD_DIR = os.path.abspath(
+  os.path.join(os.path.dirname(__file__), "..", "data", "uploads")
 )
 
 hr_knowledge_store = build_hr_knowledge_store(
@@ -155,6 +159,68 @@ async def reload_hr_knowledge(pdf: UploadFile = File(...)):
     db_connection_string=db_connection_string,
   )
   return {"status": "ok", "collection": collection_name, "documents": new_count, "pdf_path": target_path}
+
+@app.post("/hr/knowledge/add")
+async def add_hr_knowledge(
+  pdf: UploadFile = File(...),
+  category: str | None = Form(None),
+  user_id: str | None = Form(None),
+):
+  """Upload any PDF and append it into the existing HR vector DB collection."""
+  if not db_connection_string:
+    raise HTTPException(status_code=500, detail="Missing SUPABASE_DB_URL")
+
+  content_type = (pdf.content_type or "").lower()
+  if content_type not in ("application/pdf", "application/octet-stream"):
+    raise HTTPException(status_code=400, detail=f"Expected a PDF upload, got content_type={pdf.content_type!r}")
+
+  store = getattr(app.state, "hr_knowledge_store", None)
+  if store is None:
+    raise HTTPException(status_code=500, detail="HR knowledge store not initialized")
+
+  collection_name = getattr(app.state, "hr_knowledge_collection_name", HR_KNOWLEDGE_COLLECTION)
+
+  os.makedirs(HR_KNOWLEDGE_UPLOAD_DIR, exist_ok=True)
+  original_name = os.path.basename(pdf.filename or "upload.pdf")
+  safe_name = "".join(ch if (ch.isalnum() or ch in ("-", "_", ".")) else "_" for ch in original_name).strip("._")
+  if not safe_name.lower().endswith(".pdf"):
+    safe_name = f"{safe_name}.pdf" if safe_name else "upload.pdf"
+  base, ext = os.path.splitext(safe_name)
+  timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+  target_path = os.path.join(HR_KNOWLEDGE_UPLOAD_DIR, f"{base}.{timestamp}{ext}")
+
+  fd, tmp_path = tempfile.mkstemp(prefix="hr_upload.", suffix=".pdf", dir=HR_KNOWLEDGE_UPLOAD_DIR)
+  try:
+    with os.fdopen(fd, "wb") as f:
+      shutil.copyfileobj(pdf.file, f)
+    os.replace(tmp_path, target_path)
+  except Exception as exc:
+    try:
+      os.unlink(tmp_path)
+    except Exception:
+      pass
+    raise HTTPException(status_code=500, detail=f"Failed to save PDF: {exc}")
+
+  added = update_hr_knowledge_store_from_pdf(
+    store,
+    pdf_path=target_path,
+    knowledge_collection_name=collection_name,
+    db_connection_string=db_connection_string,
+    purge_existing=False,
+    category=category,
+    user_id=user_id,
+  )
+  total = count_knowledge_store_documents(
+    knowledge_collection_name=collection_name,
+    db_connection_string=db_connection_string,
+  )
+  return {
+    "status": "ok",
+    "collection": collection_name,
+    "added_documents": added,
+    "documents": total,
+    "pdf_path": target_path,
+  }
 
 @app.post("/chatbot")
 async def chatbot(payload: ChatRequest):
