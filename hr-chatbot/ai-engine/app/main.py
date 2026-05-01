@@ -41,25 +41,6 @@ qwen_client = OpenAI(
   base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 )
 
-HR_KNOWLEDGE_COLLECTION = os.getenv("HR_KNOWLEDGE_COLLECTION", "noodle_hr_knowledge") or "noodle_hr_knowledge"
-HR_KNOWLEDGE_PDF_PATH = os.path.abspath(
-  os.path.join(os.path.dirname(__file__), "..", "data", "HR_ChatBot.pdf")
-)
-
-hr_knowledge_store = build_hr_knowledge_store(
-  knowledge_collection_name=HR_KNOWLEDGE_COLLECTION,
-  db_connection_string=db_connection_string,
-)
-app.state.hr_knowledge_store = hr_knowledge_store
-app.state.hr_knowledge_collection_name = HR_KNOWLEDGE_COLLECTION
-app.state.hr_knowledge_pdf_path = HR_KNOWLEDGE_PDF_PATH
-
-hr_ks_count = count_knowledge_store_documents(
-  knowledge_collection_name=HR_KNOWLEDGE_COLLECTION,
-  db_connection_string=db_connection_string,
-)
-print(f"HR knowledge store initialized with {hr_ks_count} documents")
-
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 class ChatMessage(BaseModel):
@@ -105,6 +86,16 @@ def _system_message(
     f"{', '.join(details)}. Keep replies friendly, short, and conversational."
   )
 
+HR_KNOWLEDGE_COLLECTION = os.getenv("HR_KNOWLEDGE_COLLECTION", "noodle_hr_knowledge") or "noodle_hr_knowledge"
+HR_KNOWLEDGE_PDF_PATH = os.path.abspath(
+  os.path.join(os.path.dirname(__file__), "..", "data", "HR_ChatBot.pdf")
+)
+
+hr_knowledge_store = build_hr_knowledge_store(
+  knowledge_collection_name=HR_KNOWLEDGE_COLLECTION,
+  db_connection_string=db_connection_string,
+)
+
 app.include_router(
   create_hr_router(
     qwen_client,
@@ -115,9 +106,15 @@ app.include_router(
   )
 )
 
-@app.get("/health")
-async def health():
-  return {"status": "ok"}
+app.state.hr_knowledge_store = hr_knowledge_store
+app.state.hr_knowledge_collection_name = HR_KNOWLEDGE_COLLECTION
+app.state.hr_knowledge_pdf_path = HR_KNOWLEDGE_PDF_PATH
+
+hr_ks_count = count_knowledge_store_documents(
+  knowledge_collection_name=HR_KNOWLEDGE_COLLECTION,
+  db_connection_string=db_connection_string,
+)
+print(f"HR knowledge store initialized with {hr_ks_count} documents")
 
 async def _upsert_hr_knowledge_pdf(
   *,
@@ -297,7 +294,6 @@ async def _delete_hr_knowledge_pdf(
     "pdf_name": pdf_filename,
   }
 
-
 async def _delete_all_hr_knowledge_pdf(
   *,
   pdf_filename: str | None = None,
@@ -338,6 +334,10 @@ async def _delete_all_hr_knowledge_pdf(
     "documents": total,
     "pdf_name": pdf_filename,
   }
+
+@app.get("/health")
+async def health():
+  return {"status": "ok"}
 
 @app.post("/hr/knowledge/upload")
 async def upload_hr_knowledge(
