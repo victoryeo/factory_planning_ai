@@ -242,6 +242,79 @@ async def _upsert_hr_knowledge_pdf(
     "persisted_to_base_path": should_persist,
   }
 
+async def _delete_hr_knowledge_pdf(
+  *,
+  pdf_filename: str | None = None,
+  category: str | None = None,
+  user_id: str | None = None,
+  override_filename: str | None = None,
+) -> dict:
+  if not db_connection_string:
+    raise HTTPException(status_code=500, detail="Missing SUPABASE_DB_URL")
+
+  store = getattr(app.state, "hr_knowledge_store", None)
+  if store is None:
+    raise HTTPException(status_code=500, detail="HR knowledge store not initialized")
+
+  collection_name = getattr(app.state, "hr_knowledge_collection_name", HR_KNOWLEDGE_COLLECTION)
+
+  base_dir = os.path.dirname(getattr(app.state, "hr_knowledge_pdf_path", HR_KNOWLEDGE_PDF_PATH))
+  os.makedirs(base_dir, exist_ok=True)
+
+  # Determine filename for dedupe + updates.
+  source_filename = pdf_filename.strip() if pdf_filename else None
+  if not source_filename:
+    raise HTTPException(status_code=400, detail="Missing filename (delete must include a filename or pass filename=...)")
+
+  hr_base_path = getattr(app.state, "hr_knowledge_pdf_path", HR_KNOWLEDGE_PDF_PATH)
+  should_persist = source_filename == os.path.basename(hr_base_path)
+
+  added: int = 0
+  removed: int = 0
+
+  fd, tmp_path = tempfile.mkstemp(prefix="hr_knowledge.", suffix=".pdf", dir=base_dir)
+  saved_path = tmp_path
+
+  try:
+    if should_persist:
+      # Keep the canonical HR base PDF on disk for future restarts.
+      os.replace(tmp_path, hr_base_path)
+      saved_path = hr_base_path
+
+    if knowledge_store_has_pdf_filename(
+      knowledge_collection_name=collection_name,
+      db_connection_string=db_connection_string,
+      source_filename=source_filename,
+    ):
+      removed = purge_knowledge_store_pdf_filename(
+        knowledge_collection_name=collection_name,
+        db_connection_string=db_connection_string,
+        source_filename=source_filename,
+      )
+
+  finally:
+    # Only delete the temp file when we didn't persist it to the base PDF path.
+    if saved_path == tmp_path:
+      try:
+        os.unlink(tmp_path)
+      except Exception:
+        pass
+
+  total = count_knowledge_store_documents(
+    knowledge_collection_name=collection_name,
+    db_connection_string=db_connection_string,
+  )
+  action = "deleted"
+  return {
+    "status": "ok",
+    "action": action,
+    "collection": collection_name,
+    "removed_documents": removed,
+    "added_documents": added,
+    "documents": total,
+    "pdf_name": pdf_filename,
+  }
+
 @app.post("/hr/knowledge/upload")
 async def upload_hr_knowledge(
   pdf: UploadFile = File(...),
@@ -266,6 +339,14 @@ async def add_hr_knowledge(
 ):
   """(Deprecated) Upload a PDF to the HR knowledge store. Prefer POST /hr/knowledge/upload."""
   return await _upsert_hr_knowledge_pdf(pdf=pdf, category=category, user_id=user_id)
+
+@app.post("/hr/knowledge/delete")
+async def delete_hr_knowledge(
+  pdf_filename: str | None = Form(None),
+  category: str | None = Form(None),
+  user_id: str | None = Form(None),
+):
+  return await _delete_hr_knowledge_pdf(pdf_filename=pdf_filename, category=category, user_id=user_id)
 
 @app.post("/chatbot")
 async def chatbot(payload: ChatRequest):
