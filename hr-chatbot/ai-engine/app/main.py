@@ -16,6 +16,7 @@ from .knowledge import count_knowledge_store_documents
 from .knowledge import build_hr_knowledge_store
 from .knowledge import update_hr_knowledge_store_from_pdf
 from .knowledge import sha256_file, knowledge_store_has_pdf_source
+from .knowledge import knowledge_store_has_pdf_filename, purge_knowledge_store_pdf_filename
 
 load_dotenv()
 
@@ -118,91 +119,13 @@ app.include_router(
 async def health():
   return {"status": "ok"}
 
-@app.post("/hr/knowledge/reload")
-async def reload_hr_knowledge(pdf: UploadFile = File(...)):
-  """Upload a new HR_ChatBot.pdf and rebuild the PGVector collection."""
-  if not db_connection_string:
-    raise HTTPException(status_code=500, detail="Missing SUPABASE_DB_URL")
-
-  content_type = (pdf.content_type or "").lower()
-  if content_type not in ("application/pdf", "application/octet-stream"):
-    raise HTTPException(status_code=400, detail=f"Expected a PDF upload, got content_type={pdf.content_type!r}")
-
-  target_path = getattr(app.state, "hr_knowledge_pdf_path", HR_KNOWLEDGE_PDF_PATH)
-  os.makedirs(os.path.dirname(target_path), exist_ok=True)
-
-  fd, tmp_path = tempfile.mkstemp(prefix="HR_ChatBot.", suffix=".pdf", dir=os.path.dirname(target_path))
-  try:
-    with os.fdopen(fd, "wb") as f:
-      shutil.copyfileobj(pdf.file, f)
-    new_hash = None
-    try:
-      new_hash = sha256_file(tmp_path)
-    except Exception:
-      new_hash = None
-
-    existing_hash = None
-    try:
-      if os.path.exists(target_path):
-        existing_hash = sha256_file(target_path)
-    except Exception:
-      existing_hash = None
-
-    if new_hash is not None and existing_hash is not None and new_hash == existing_hash:
-      try:
-        os.unlink(tmp_path)
-      except Exception:
-        pass
-      collection_name = getattr(app.state, "hr_knowledge_collection_name", HR_KNOWLEDGE_COLLECTION)
-      current_count = count_knowledge_store_documents(
-        knowledge_collection_name=collection_name,
-        db_connection_string=db_connection_string,
-      )
-      return {
-        "status": "skipped",
-        "reason": "same_pdf_as_current",
-        "collection": collection_name,
-        "documents": current_count,
-        "pdf_path": target_path,
-        "source_hash": new_hash,
-        "pdf_name": pdf.filename,
-      }
-
-    os.replace(tmp_path, target_path)
-  except Exception as exc:
-    try:
-      os.unlink(tmp_path)
-    except Exception:
-      pass
-    raise HTTPException(status_code=500, detail=f"Failed to save PDF: {exc}")
-
-  collection_name = getattr(app.state, "hr_knowledge_collection_name", HR_KNOWLEDGE_COLLECTION)
-  rebuilt_store = build_hr_knowledge_store(
-    knowledge_collection_name=collection_name,
-    db_connection_string=db_connection_string,
-  )
-  if rebuilt_store is None:
-    raise HTTPException(status_code=500, detail="Failed to rebuild HR knowledge store")
-
-  app.state.hr_knowledge_store = rebuilt_store
-  new_count = count_knowledge_store_documents(
-    knowledge_collection_name=collection_name,
-    db_connection_string=db_connection_string,
-  )
-  source_hash = None
-  try:
-    source_hash = sha256_file(target_path)
-  except Exception:
-    source_hash = None
-  return {"status": "ok", "collection": collection_name, "documents": new_count, "pdf_path": target_path, "source_hash": source_hash}
-
-@app.post("/hr/knowledge/add")
-async def add_hr_knowledge(
-  pdf: UploadFile = File(...),
-  category: str | None = Form(None),
-  user_id: str | None = Form(None),
-):
-  """Upload any PDF and append it into the existing HR vector DB collection."""
+async def _upsert_hr_knowledge_pdf(
+  *,
+  pdf: UploadFile,
+  category: str | None = None,
+  user_id: str | None = None,
+  override_filename: str | None = None,
+) -> dict:
   if not db_connection_string:
     raise HTTPException(status_code=500, detail="Missing SUPABASE_DB_URL")
 
@@ -219,11 +142,21 @@ async def add_hr_knowledge(
   base_dir = os.path.dirname(getattr(app.state, "hr_knowledge_pdf_path", HR_KNOWLEDGE_PDF_PATH))
   os.makedirs(base_dir, exist_ok=True)
 
+  # Determine filename for dedupe + updates.
+  source_filename_raw = (override_filename or pdf.filename or "").strip()
+  source_filename = os.path.basename(source_filename_raw) if source_filename_raw else None
+  if not source_filename:
+    raise HTTPException(status_code=400, detail="Missing filename (upload must include a filename or pass filename=...)")
+
+  hr_base_path = getattr(app.state, "hr_knowledge_pdf_path", HR_KNOWLEDGE_PDF_PATH)
+  should_persist = source_filename == os.path.basename(hr_base_path)
+
   source_hash: str | None = None
-  source_filename: str | None = (pdf.filename or "").strip() or None
   added: int = 0
+  removed: int = 0
 
   fd, tmp_path = tempfile.mkstemp(prefix="hr_knowledge.", suffix=".pdf", dir=base_dir)
+  saved_path = tmp_path
   try:
     with os.fdopen(fd, "wb") as f:
       shutil.copyfileobj(pdf.file, f)
@@ -247,15 +180,34 @@ async def add_hr_knowledge(
         "status": "skipped",
         "reason": "duplicate_pdf",
         "collection": collection_name,
+        "removed_documents": 0,
         "added_documents": 0,
         "documents": total,
         "pdf_name": pdf.filename,
+        "source_filename": source_filename,
         "source_hash": source_hash,
+        "persisted_to_base_path": should_persist,
       }
+
+    if should_persist:
+      # Keep the canonical HR base PDF on disk for future restarts.
+      os.replace(tmp_path, hr_base_path)
+      saved_path = hr_base_path
+
+    if knowledge_store_has_pdf_filename(
+      knowledge_collection_name=collection_name,
+      db_connection_string=db_connection_string,
+      source_filename=source_filename,
+    ):
+      removed = purge_knowledge_store_pdf_filename(
+        knowledge_collection_name=collection_name,
+        db_connection_string=db_connection_string,
+        source_filename=source_filename,
+      )
 
     added = update_hr_knowledge_store_from_pdf(
       store,
-      pdf_path=tmp_path,
+      pdf_path=saved_path,
       knowledge_collection_name=collection_name,
       db_connection_string=db_connection_string,
       purge_existing=False,
@@ -265,23 +217,55 @@ async def add_hr_knowledge(
       source_filename=source_filename,
     )
   finally:
-    try:
-      os.unlink(tmp_path)
-    except Exception:
-      pass
+    # Only delete the temp file when we didn't persist it to the base PDF path.
+    if saved_path == tmp_path:
+      try:
+        os.unlink(tmp_path)
+      except Exception:
+        pass
 
   total = count_knowledge_store_documents(
     knowledge_collection_name=collection_name,
     db_connection_string=db_connection_string,
   )
+  action = "updated" if removed > 0 else "created"
   return {
     "status": "ok",
+    "action": action,
     "collection": collection_name,
+    "removed_documents": removed,
     "added_documents": added,
     "documents": total,
     "pdf_name": pdf.filename,
+    "source_filename": source_filename,
     "source_hash": source_hash,
+    "persisted_to_base_path": should_persist,
   }
+
+@app.post("/hr/knowledge/upload")
+async def upload_hr_knowledge(
+  pdf: UploadFile = File(...),
+  category: str | None = Form(None),
+  user_id: str | None = Form(None),
+  filename: str | None = Form(None),
+):
+  """Upload a PDF and upsert it into the HR vector DB (dedupe by filename+sha256)."""
+  return await _upsert_hr_knowledge_pdf(pdf=pdf, category=category, user_id=user_id, override_filename=filename)
+
+@app.post("/hr/knowledge/reload")
+async def reload_hr_knowledge(pdf: UploadFile = File(...)):
+  """(Deprecated) Upload/update the base HR PDF. Prefer POST /hr/knowledge/upload."""
+  base_name = os.path.basename(getattr(app.state, "hr_knowledge_pdf_path", HR_KNOWLEDGE_PDF_PATH))
+  return await _upsert_hr_knowledge_pdf(pdf=pdf, override_filename=base_name)
+
+@app.post("/hr/knowledge/add")
+async def add_hr_knowledge(
+  pdf: UploadFile = File(...),
+  category: str | None = Form(None),
+  user_id: str | None = Form(None),
+):
+  """(Deprecated) Upload a PDF to the HR knowledge store. Prefer POST /hr/knowledge/upload."""
+  return await _upsert_hr_knowledge_pdf(pdf=pdf, category=category, user_id=user_id)
 
 @app.post("/chatbot")
 async def chatbot(payload: ChatRequest):

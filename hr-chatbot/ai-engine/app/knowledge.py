@@ -287,6 +287,164 @@ def knowledge_store_has_pdf_source(
     except Exception:
       pass
 
+def knowledge_store_has_pdf_filename(
+  *,
+  knowledge_collection_name: str,
+  db_connection_string: str,
+  source_filename: str | None,
+) -> bool:
+  """Return True if the PGVector collection already contains docs for this filename."""
+  if not db_connection_string or not source_filename:
+    return False
+
+  engine = None
+  try:
+    engine = create_engine(db_connection_string)
+    with engine.connect() as conn:
+      def _column_exists(table_name: str, column_name: str) -> bool:
+        return bool(
+          conn.execute(
+            text(
+              """
+              SELECT 1
+              FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND table_name = :table_name
+                AND column_name = :column_name
+              LIMIT 1
+              """
+            ),
+            {"table_name": table_name, "column_name": column_name},
+          ).scalar()
+        )
+
+      if _column_exists("langchain_pg_collection", "id"):
+        collection_pk = "id"
+      elif _column_exists("langchain_pg_collection", "uuid"):
+        collection_pk = "uuid"
+      else:
+        return False
+
+      if _column_exists("langchain_pg_embedding", "collection_id"):
+        embedding_fk = "collection_id"
+      elif _column_exists("langchain_pg_embedding", "collection_uuid"):
+        embedding_fk = "collection_uuid"
+      else:
+        return False
+
+      if _column_exists("langchain_pg_embedding", "cmetadata"):
+        metadata_col = "cmetadata"
+      elif _column_exists("langchain_pg_embedding", "metadata"):
+        metadata_col = "metadata"
+      else:
+        return False
+
+      row = conn.execute(
+        text(
+          f"""
+          SELECT 1
+          FROM langchain_pg_embedding e
+          JOIN langchain_pg_collection c ON e.{embedding_fk} = c.{collection_pk}
+          WHERE c.name = :name
+            AND e.{metadata_col} ->> 'source_filename' = :source_filename
+          LIMIT 1
+          """
+        ),
+        {
+          "name": knowledge_collection_name,
+          "source_filename": source_filename,
+        },
+      ).first()
+      return bool(row)
+  except Exception:
+    return False
+  finally:
+    try:
+      if engine is not None:
+        engine.dispose()
+    except Exception:
+      pass
+
+def purge_knowledge_store_pdf_filename(
+  *,
+  knowledge_collection_name: str,
+  db_connection_string: str,
+  source_filename: str | None,
+) -> int:
+  """Delete all embeddings for a specific PDF filename within a PGVector collection."""
+  if not db_connection_string or not source_filename:
+    return 0
+
+  engine = None
+  try:
+    engine = create_engine(db_connection_string)
+    with engine.begin() as conn:
+      def _column_exists(table_name: str, column_name: str) -> bool:
+        return bool(
+          conn.execute(
+            text(
+              """
+              SELECT 1
+              FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND table_name = :table_name
+                AND column_name = :column_name
+              LIMIT 1
+              """
+            ),
+            {"table_name": table_name, "column_name": column_name},
+          ).scalar()
+        )
+
+      if _column_exists("langchain_pg_collection", "id"):
+        collection_pk = "id"
+      elif _column_exists("langchain_pg_collection", "uuid"):
+        collection_pk = "uuid"
+      else:
+        return 0
+
+      if _column_exists("langchain_pg_embedding", "collection_id"):
+        embedding_fk = "collection_id"
+      elif _column_exists("langchain_pg_embedding", "collection_uuid"):
+        embedding_fk = "collection_uuid"
+      else:
+        return 0
+
+      if _column_exists("langchain_pg_embedding", "cmetadata"):
+        metadata_col = "cmetadata"
+      elif _column_exists("langchain_pg_embedding", "metadata"):
+        metadata_col = "metadata"
+      else:
+        return 0
+
+      collection_row = conn.execute(
+        text(f"SELECT {collection_pk} FROM langchain_pg_collection WHERE name = :name LIMIT 1"),
+        {"name": knowledge_collection_name},
+      ).first()
+      if not collection_row:
+        return 0
+      collection_id = collection_row[0]
+
+      result = conn.execute(
+        text(
+          f"""
+          DELETE FROM langchain_pg_embedding
+          WHERE {embedding_fk} = :collection_id
+            AND {metadata_col} ->> 'source_filename' = :source_filename
+          """
+        ),
+        {"collection_id": collection_id, "source_filename": source_filename},
+      )
+      return int(getattr(result, "rowcount", 0) or 0)
+  except Exception:
+    return 0
+  finally:
+    try:
+      if engine is not None:
+        engine.dispose()
+    except Exception:
+      pass
+
 def count_knowledge_store_documents(knowledge_collection_name: str, db_connection_string: str) -> int:
   """Return number of documents stored in the PGVector collection."""
   if not db_connection_string:
@@ -356,6 +514,8 @@ def count_knowledge_store_documents(knowledge_collection_name: str, db_connectio
 
 def build_hr_knowledge_store(knowledge_collection_name: str, db_connection_string: str):
   knowledge_store = None
+  pre_delete_env = (os.getenv("HR_KNOWLEDGE_PRE_DELETE_COLLECTION", "false") or "false").strip().lower()
+  pre_delete_collection = pre_delete_env in ("1", "true", "yes", "y", "on")
 
   def _load_hr_knowledge() -> list[dict]:
     """Load HR knowledge from a source (e.g., CSV, PDF, API)"""
@@ -375,6 +535,16 @@ def build_hr_knowledge_store(knowledge_collection_name: str, db_connection_strin
         source_hash = sha256_file(hr_data_path)
       except Exception:
         source_hash = None
+
+      if knowledge_store_has_pdf_source(
+        knowledge_collection_name=knowledge_collection_name,
+        db_connection_string=db_connection_string,
+        source_filename=os.path.basename(hr_data_path),
+        source_hash=source_hash,
+      ):
+        print("⏭️ HR base PDF already loaded; skipping")
+        return
+
       hr_docs = _load_hr_pdf_documents(
         hr_data_path,
         source_hash=source_hash,
@@ -408,7 +578,7 @@ def build_hr_knowledge_store(knowledge_collection_name: str, db_connection_strin
         embeddings=embeddings,
         distance_strategy="cosine",
         use_jsonb=True,
-        pre_delete_collection=True
+        pre_delete_collection=pre_delete_collection
       )
     except Exception as e:
       print(f"❌ Knowledge store setup failed for {knowledge_collection_name}: {e}")

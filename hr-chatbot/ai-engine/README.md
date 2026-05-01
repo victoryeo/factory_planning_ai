@@ -21,10 +21,19 @@
   "user_id": "user123",
   "thread_id": "conv-001"
   }'
-- `POST /hr/knowledge/reload` (multipart PDF upload; rebuilds vector DB from `data/HR_ChatBot.pdf`)
+
+- `POST /hr/knowledge/upload` (multipart PDF upload; upserts by `filename + sha256`)
+  curl -X POST "http://localhost:8000/hr/knowledge/upload" \
+  -F "pdf=@./data/NEW.pdf;type=application/pdf" \
+  -F "category=policy" \
+  -F "user_id=admin" \
+  -F "filename=NEW.pdf"
+
+- `POST /hr/knowledge/reload` (deprecated; alias of `/hr/knowledge/upload` for the base `HR_ChatBot.pdf`)
   curl -X POST "http://localhost:8000/hr/knowledge/reload" \
   -F "pdf=@./data/HR_ChatBot.pdf;type=application/pdf"
-- `POST /hr/knowledge/add` (multipart PDF upload; appends to the same vector DB collection)
+
+- `POST /hr/knowledge/add` (deprecated; alias of `/hr/knowledge/upload`)
   curl -X POST "http://localhost:8000/hr/knowledge/add" \
   -F "pdf=@./data/NEW.pdf;type=application/pdf" \
   -F "category=policy" \
