@@ -41,7 +41,7 @@ export default function Home() {
   const { data: session, status } = useSession();
 
   const assistants: Assistant[] = [
-    { id: 'admin', name: 'Admin Assistant', emoji: '👔', color: 'bg-green-100 hover:bg-green-200' },
+    //{ id: 'admin', name: 'Admin Assistant', emoji: '👔', color: 'bg-green-100 hover:bg-green-200' },
     { id: 'employee', name: 'Employee Assistant', emoji: '👷', color: 'bg-blue-100 hover:bg-blue-200' },
   ];
 
@@ -241,7 +241,7 @@ export default function Home() {
         {!activeAssistant ? (
           <div className="w-full max-w-6xl mx-auto flex flex-col items-center">
             <h1 className="text-4xl font-bold mb-8 text-center text-gray-800">
-              Choose your assistant
+              Welcome, {userInfo?.name || 'User'}!
             </h1>
             <div className="w-full">
               <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
