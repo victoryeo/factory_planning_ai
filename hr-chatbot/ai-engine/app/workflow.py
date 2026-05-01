@@ -107,11 +107,17 @@ def create_hr_router(
       relevant_docs = store.similarity_search(user_text, k=3)
     formatted_docs = _format_documents(relevant_docs)
     prompt_content = (
-      "You are an AI HR Agent for a noodle factory. Provide a concise, "
-      "actionable production answer that clarifies employee questions. "
-      "If key inputs are missing, ask 1-2 short clarifying questions.\n\n"
-      "Retrieved HR Content:\n"
-      f"{formatted_docs}"
+      "You are an AI HR Administrator for a noodle factory. Provide concise, "
+      "actionable guidance to employees based STRICTLY on the 'Retrieved HR Content' below. "
+      "CRITICAL RULES:\n"
+      "- If the answer is NOT explicitly in the retrieved content, say: "
+        "'I don't have this information in my HR knowledge base. Please contact HR directly.'\n"
+      "- Do NOT use prior knowledge or make assumptions about company policies\n"
+      "- Output as a short bulleted list when appropriate\n"
+      "- If key inputs are missing, ask 1-2 short clarifying questions\n\n"
+      "Retrieved HR Content (USE ONLY THIS):\n"
+      f"{formatted_docs}\n\n"
+      "If the content above doesn't contain the answer, state that clearly."
     )
     history_messages = _to_openai_chat_messages(state.get("messages") or [])
     completion = qwen_client.chat.completions.create(
