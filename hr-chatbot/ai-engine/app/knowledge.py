@@ -56,12 +56,47 @@ def _load_hr_pdf_documents(
 
     chunk_size = int(os.getenv("HR_KNOWLEDGE_CHUNK_SIZE", "1200") or "1200")
     chunk_overlap = int(os.getenv("HR_KNOWLEDGE_CHUNK_OVERLAP", "200") or "200")
-    splitter = RecursiveCharacterTextSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
-    documents = splitter.split_documents(page_docs)
+
+    def _make_splitter():
+      try:
+        # Keeping separators prevents "missing" whitespace/newlines at chunk boundaries.
+        return RecursiveCharacterTextSplitter(
+          chunk_size=chunk_size,
+          chunk_overlap=chunk_overlap,
+          keep_separator=True,
+          add_start_index=True,
+        )
+      except TypeError:
+        try:
+          return RecursiveCharacterTextSplitter(
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+            keep_separator=True,
+          )
+        except TypeError:
+          return RecursiveCharacterTextSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
+
+    splitter = _make_splitter()
+
+    # By default PyPDFLoader returns one Document per page. Splitting per-page can feel like
+    # "gaps" at page boundaries because overlap cannot span across pages.
+    join_pages_env = (os.getenv("HR_KNOWLEDGE_JOIN_PAGES", "true") or "true").strip().lower()
+    join_pages = join_pages_env in ("1", "true", "yes", "y", "on")
+    if join_pages:
+      joined_text = "\n\n".join([(d.page_content or "") for d in (page_docs or [])])
+      base_meta = dict(page_docs[0].metadata or {}) if page_docs else {}
+      base_meta.update({"page_count": len(page_docs or [])})
+      documents = splitter.split_documents([Document(page_content=joined_text, metadata=base_meta)])
+    else:
+      documents = splitter.split_documents(page_docs)
 
     loaded_at = datetime.now().isoformat()
-    for doc in documents:
+    for chunk_index, doc in enumerate(documents or []):
       metadata = dict(doc.metadata or {})
+      if "chunk_index" not in metadata:
+        metadata["chunk_index"] = chunk_index
+      if "start_index" in metadata and "chunk_char_start" not in metadata:
+        metadata["chunk_char_start"] = metadata.get("start_index")
       metadata.update(
         {
           "source": os.path.basename(file_path),

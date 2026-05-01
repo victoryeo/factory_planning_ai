@@ -1,3 +1,4 @@
+import os
 import json
 from typing import Literal, List
 
@@ -86,16 +87,38 @@ def create_hr_router(
       return {"route": "employee"}
     return {"route": "employee"}
 
-  def _format_documents(docs: List[Document]) -> str:
-      """Format documents for prompt"""
-      if not docs:
-          return "No relevant documents found."
-      
-      formatted = []
-      for i, doc in enumerate(docs, 1):
-          formatted.append(f"Document {i}: {doc.page_content[:300]}...")
-      
-      return "\n\n".join(formatted)
+  def _format_documents(
+    docs: List[Document],
+    *,
+    max_chars_per_doc: int,
+    include_metadata: bool,
+  ) -> str:
+    """Format documents for logs/prompts without hiding content boundaries."""
+    if not docs:
+      return "No relevant documents found."
+
+    formatted: list[str] = []
+    for i, doc in enumerate(docs, 1):
+      content = doc.page_content or ""
+      truncated = False
+      if max_chars_per_doc > 0 and len(content) > max_chars_per_doc:
+        content = content[:max_chars_per_doc]
+        truncated = True
+
+      meta = dict(getattr(doc, "metadata", None) or {})
+      if include_metadata:
+        meta_bits = []
+        for k in ("source_filename", "source_hash", "chunk_index", "chunk_char_start", "page", "page_count"):
+          if k in meta and meta[k] is not None:
+            meta_bits.append(f"{k}={meta[k]}")
+        meta_str = f" ({', '.join(meta_bits)})" if meta_bits else ""
+      else:
+        meta_str = ""
+
+      suffix = f"\n…(truncated, total_chars={len(doc.page_content or '')})" if truncated else ""
+      formatted.append(f"Document {i}{meta_str}:\n<<<\n{content}\n>>>{suffix}")
+
+    return "\n\n".join(formatted)
     
   async def _hr_employee_agent(state: HRState) -> dict:
     user_text = _latest_user_text(state)
@@ -104,8 +127,26 @@ def create_hr_router(
 
     store = _get_knowledge_store()
     if store is not None:
-      relevant_docs = store.similarity_search(user_text, k=3)
-    formatted_docs = _format_documents(relevant_docs)
+      try:
+        k = int((os.getenv("HR_RETRIEVAL_K", "5") or "5").strip())
+      except Exception:
+        k = 5
+      relevant_docs = store.similarity_search(user_text, k=max(1, k))
+
+    # Use different formatting for logs vs prompt to avoid "gaps" caused by aggressive truncation.
+    try:
+      log_chars = int((os.getenv("HR_RETRIEVED_DOC_LOG_CHARS", "2000") or "2000").strip())
+    except Exception:
+      log_chars = 2000
+    formatted_docs_for_log = _format_documents(relevant_docs, max_chars_per_doc=log_chars, include_metadata=True)
+    print("Retrieved documents for employee agent:\n", formatted_docs_for_log)
+
+    try:
+      prompt_chars = int((os.getenv("HR_RETRIEVED_DOC_PROMPT_CHARS", "4000") or "4000").strip())
+    except Exception:
+      prompt_chars = 4000
+    formatted_docs = _format_documents(relevant_docs, max_chars_per_doc=prompt_chars, include_metadata=False)
+    
     prompt_content = (
       "You are an AI HR Administrator for a noodle factory. Provide concise, "
       "actionable guidance to employees based STRICTLY on the 'Retrieved HR Content' below. "
