@@ -128,7 +128,7 @@ def create_hr_router(
     store = _get_knowledge_store()
     if store is not None:
       try:
-        k = int((os.getenv("HR_RETRIEVAL_K", "3") or "3").strip())
+        k = int((os.getenv("HR_RETRIEVAL_K", "8") or "8").strip())
       except Exception:
         k = 5
       relevant_docs = store.similarity_search(user_text, k=max(1, k))
