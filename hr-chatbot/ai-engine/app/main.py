@@ -247,7 +247,6 @@ async def _delete_hr_knowledge_pdf(
   pdf_filename: str | None = None,
   category: str | None = None,
   user_id: str | None = None,
-  override_filename: str | None = None,
 ) -> dict:
   if not db_connection_string:
     raise HTTPException(status_code=500, detail="Missing SUPABASE_DB_URL")
@@ -266,21 +265,10 @@ async def _delete_hr_knowledge_pdf(
   if not source_filename:
     raise HTTPException(status_code=400, detail="Missing filename (delete must include a filename or pass filename=...)")
 
-  hr_base_path = getattr(app.state, "hr_knowledge_pdf_path", HR_KNOWLEDGE_PDF_PATH)
-  should_persist = source_filename == os.path.basename(hr_base_path)
-
   added: int = 0
   removed: int = 0
 
-  fd, tmp_path = tempfile.mkstemp(prefix="hr_knowledge.", suffix=".pdf", dir=base_dir)
-  saved_path = tmp_path
-
   try:
-    if should_persist:
-      # Keep the canonical HR base PDF on disk for future restarts.
-      os.replace(tmp_path, hr_base_path)
-      saved_path = hr_base_path
-
     if knowledge_store_has_pdf_filename(
       knowledge_collection_name=collection_name,
       db_connection_string=db_connection_string,
@@ -291,14 +279,8 @@ async def _delete_hr_knowledge_pdf(
         db_connection_string=db_connection_string,
         source_filename=source_filename,
       )
-
-  finally:
-    # Only delete the temp file when we didn't persist it to the base PDF path.
-    if saved_path == tmp_path:
-      try:
-        os.unlink(tmp_path)
-      except Exception:
-        pass
+  except Exception:
+    print(f"Error deleting knowledge store documents for filename={source_filename}, collection={collection_name}")
 
   total = count_knowledge_store_documents(
     knowledge_collection_name=collection_name,
