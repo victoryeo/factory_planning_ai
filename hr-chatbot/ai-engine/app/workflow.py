@@ -90,8 +90,8 @@ def create_hr_router(
   def _format_documents(
     docs: List[Document],
     *,
-    max_chars_per_doc: int,
-    include_metadata: bool,
+    max_chars_per_doc: int = 0,
+    include_metadata: bool = False,
   ) -> str:
     """Format documents for logs/prompts without hiding content boundaries."""
     if not docs:
@@ -182,7 +182,7 @@ def create_hr_router(
     store = _get_knowledge_store()
     if store is not None:
       relevant_docs = store.similarity_search(user_text, k=3)
-    formatted_docs = _format_documents(relevant_docs)
+    formatted_docs = _format_documents(relevant_docs, max_chars_per_doc=2000, include_metadata=True)
     system_prompt = (
       "You are an AI HR Administrator for a noodle factory. Provide concise, "
       "actionable guidance, prioritize safety and compliance, and output any "
