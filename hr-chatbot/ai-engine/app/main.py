@@ -297,6 +297,48 @@ async def _delete_hr_knowledge_pdf(
     "pdf_name": pdf_filename,
   }
 
+
+async def _delete_all_hr_knowledge_pdf(
+  *,
+  pdf_filename: str | None = None,
+  category: str | None = None,
+  user_id: str | None = None,
+) -> dict:
+  if not db_connection_string:
+    raise HTTPException(status_code=500, detail="Missing SUPABASE_DB_URL")
+
+  store = getattr(app.state, "hr_knowledge_store", None)
+  if store is None:
+    raise HTTPException(status_code=500, detail="HR knowledge store not initialized")
+
+  collection_name = getattr(app.state, "hr_knowledge_collection_name", HR_KNOWLEDGE_COLLECTION)
+
+  added: int = 0
+  removed: int = 0
+
+  try:
+    removed = purge_knowledge_store_pdf_filename(
+      knowledge_collection_name=collection_name,
+      db_connection_string=db_connection_string,
+    )
+  except Exception:
+    print(f"Error deleting all knowledge store documents for collection={collection_name}")
+
+  total = count_knowledge_store_documents(
+    knowledge_collection_name=collection_name,
+    db_connection_string=db_connection_string,
+  )
+  action = "deleted"
+  return {
+    "status": "ok",
+    "action": action,
+    "collection": collection_name,
+    "removed_documents": removed,
+    "added_documents": added,
+    "documents": total,
+    "pdf_name": pdf_filename,
+  }
+
 @app.post("/hr/knowledge/upload")
 async def upload_hr_knowledge(
   pdf: UploadFile = File(...),
@@ -329,6 +371,13 @@ async def delete_hr_knowledge(
   user_id: str | None = Form(None),
 ):
   return await _delete_hr_knowledge_pdf(pdf_filename=pdf_filename, category=category, user_id=user_id)
+
+@app.post("/hr/knowledge/delete_all")
+async def delete_all_hr_knowledge(
+  category: str | None = Form(None),
+  user_id: str | None = Form(None),
+):
+  return await _delete_all_hr_knowledge_pdf(category=category, user_id=user_id)
 
 @app.post("/chatbot")
 async def chatbot(payload: ChatRequest):

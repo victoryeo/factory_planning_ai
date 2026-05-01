@@ -42,6 +42,8 @@
 - `POST /hr/knowledge/delete` (delete vector db collection based on filename)
   curl -X POST "http://localhost:8000/hr/knowledge/delete" -F "pdf_filename=NEW.pdf" -F "category=policy" -F "user_id=admin"
 
+  curl -X POST "http://localhost:8000/hr/knowledge/delete_all" -F "category=policy" -F "user_id=admin"
+
 ## Migration
 
 python scripts/run-migrations.py

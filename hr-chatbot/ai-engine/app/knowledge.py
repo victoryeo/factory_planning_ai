@@ -369,11 +369,17 @@ def purge_knowledge_store_pdf_filename(
   *,
   knowledge_collection_name: str,
   db_connection_string: str,
-  source_filename: str | None,
+  source_filename: str | None = None,
 ) -> int:
+  print(f"Purging knowledge store entries for filename '{source_filename}' in collection '{knowledge_collection_name}'")
   """Delete all embeddings for a specific PDF filename within a PGVector collection."""
-  if not db_connection_string or not source_filename:
+  if not db_connection_string:
+    print("⚠️ Missing DB connection string; skipping purge")
     return 0
+
+  if not source_filename:
+    print("⚠️ Missing source filename; purge ALL")
+    return purge_knowledge_store_collection(knowledge_collection_name, db_connection_string)
 
   engine = None
   try:
