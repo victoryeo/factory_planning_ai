@@ -313,7 +313,7 @@ async def _upsert_hr_knowledge_pdf_from_url(
 
   tmp_path: str | None = None
   try:
-    tmp_path, resp_content_type = await anyio.to_thread.run_sync(
+    tmp_path, resp_content_type = await run_in_threadpool(
       _download_pdf_url_to_path,
       url=raw_url,
       dest_dir=base_dir,
