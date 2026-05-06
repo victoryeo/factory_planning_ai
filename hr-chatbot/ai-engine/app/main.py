@@ -1,6 +1,8 @@
 import os
 import shutil
 import tempfile
+import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, HTTPException, Form, UploadFile, File
 from fastapi.responses import JSONResponse
@@ -12,6 +14,8 @@ from dotenv import load_dotenv
 from .workflow import create_hr_router
 from passlib.context import CryptContext
 import jwt
+from starlette.datastructures import Headers
+from starlette.concurrency import run_in_threadpool
 from .knowledge import count_knowledge_store_documents
 from .knowledge import build_hr_knowledge_store
 from .knowledge import update_hr_knowledge_store_from_pdf
@@ -239,6 +243,120 @@ async def _upsert_hr_knowledge_pdf(
     "persisted_to_base_path": should_persist,
   }
 
+def _filename_from_url(url: str) -> str | None:
+  try:
+    parsed = urllib.parse.urlparse(url.strip())
+  except Exception:
+    return None
+  if parsed.scheme not in ("http", "https"):
+    return None
+  base = os.path.basename(parsed.path or "").strip()
+  return base or None
+
+def _download_pdf_url_to_path(
+  *,
+  url: str,
+  dest_dir: str,
+  max_bytes: int,
+  timeout_s: float,
+) -> tuple[str, str | None]:
+  req = urllib.request.Request(
+    url,
+    headers={
+      "User-Agent": "hr-chatbot-ai-engine/1.0",
+      "Accept": "application/pdf,application/octet-stream;q=0.9,*/*;q=0.1",
+    },
+    method="GET",
+  )
+  with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+    content_type = resp.headers.get("Content-Type")
+    fd, tmp_path = tempfile.mkstemp(prefix="hr_knowledge.url.", suffix=".pdf", dir=dest_dir)
+    total = 0
+    try:
+      with os.fdopen(fd, "wb") as f:
+        while True:
+          chunk = resp.read(1024 * 1024)
+          if not chunk:
+            break
+          total += len(chunk)
+          if max_bytes and total > max_bytes:
+            raise RuntimeError(f"URL download exceeded max_bytes={max_bytes}")
+          f.write(chunk)
+    except Exception:
+      try:
+        os.unlink(tmp_path)
+      except Exception:
+        pass
+      raise
+    return tmp_path, content_type
+
+async def _upsert_hr_knowledge_pdf_from_url(
+  *,
+  url: str,
+  category: str | None = None,
+  user_id: str | None = None,
+  override_filename: str | None = None,
+) -> dict:
+  raw_url = (url or "").strip()
+  if not raw_url:
+    raise HTTPException(status_code=400, detail="url is empty")
+
+  parsed = urllib.parse.urlparse(raw_url)
+  if parsed.scheme not in ("http", "https"):
+    raise HTTPException(status_code=400, detail="url must start with http:// or https://")
+
+  base_dir = os.path.dirname(getattr(app.state, "hr_knowledge_pdf_path", HR_KNOWLEDGE_PDF_PATH))
+  os.makedirs(base_dir, exist_ok=True)
+
+  max_bytes = int(os.getenv("HR_KNOWLEDGE_URL_MAX_BYTES", "25000000") or "25000000")
+  timeout_s = float(os.getenv("HR_KNOWLEDGE_URL_TIMEOUT_S", "30") or "30")
+
+  tmp_path: str | None = None
+  try:
+    tmp_path, resp_content_type = await anyio.to_thread.run_sync(
+      _download_pdf_url_to_path,
+      url=raw_url,
+      dest_dir=base_dir,
+      max_bytes=max_bytes,
+      timeout_s=timeout_s,
+    )
+
+    try:
+      with open(tmp_path, "rb") as f:
+        magic = f.read(4)
+      if magic != b"%PDF":
+        raise HTTPException(status_code=400, detail="url did not return a PDF")
+    except HTTPException:
+      raise
+    except Exception:
+      raise HTTPException(status_code=400, detail="Failed to validate downloaded PDF")
+
+    derived_name = _filename_from_url(raw_url)
+    effective_name = (override_filename or derived_name or "hr_knowledge.pdf").strip()
+    effective_name = os.path.basename(effective_name) if effective_name else "hr_knowledge.pdf"
+
+    with open(tmp_path, "rb") as f:
+      upload = UploadFile(
+        file=f,
+        filename=derived_name or effective_name,
+        headers=Headers({"content-type": "application/pdf"}),
+      )
+      result = await _upsert_hr_knowledge_pdf(
+        pdf=upload,
+        category=category,
+        user_id=user_id,
+        override_filename=effective_name,
+      )
+      result["url"] = raw_url
+      result["url_content_type"] = resp_content_type
+      return result
+  finally:
+    if tmp_path:
+      try:
+        os.unlink(tmp_path)
+      except Exception:
+        pass
+
 async def _delete_hr_knowledge_pdf(
   *,
   pdf_filename: str | None = None,
@@ -341,12 +459,19 @@ async def health():
 
 @app.post("/hr/knowledge/upload")
 async def upload_hr_knowledge(
-  pdf: UploadFile = File(...),
+  pdf: UploadFile | None = File(None),
+  url: str | None = Form(None),
   category: str | None = Form(None),
   user_id: str | None = Form(None),
   filename: str | None = Form(None),
 ):
   """Upload a PDF and upsert it into the HR vector DB (dedupe by filename+sha256)."""
+  if url and str(url).strip():
+    if pdf is not None:
+      raise HTTPException(status_code=400, detail="Provide either pdf or url, not both")
+    return await _upsert_hr_knowledge_pdf_from_url(url=url, category=category, user_id=user_id, override_filename=filename)
+  if pdf is None:
+    raise HTTPException(status_code=400, detail="Missing pdf file (or provide url=...)")
   return await _upsert_hr_knowledge_pdf(pdf=pdf, category=category, user_id=user_id, override_filename=filename)
 
 @app.post("/hr/knowledge/reload")
