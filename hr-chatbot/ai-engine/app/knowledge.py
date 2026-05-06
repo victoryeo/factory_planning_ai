@@ -654,7 +654,8 @@ def build_hr_knowledge_store(knowledge_collection_name: str, db_connection_strin
         source_hash = None
 
     if selected_path:
-      print(f"Found HR data at {os.path.basename(selected_path)}, loading...")
+      display_name = source_filename or os.path.basename(selected_path)
+      print(f"Found HR data at {display_name}, loading...")
 
       if knowledge_store_has_pdf_source(
         knowledge_collection_name=knowledge_collection_name,
