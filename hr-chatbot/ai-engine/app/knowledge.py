@@ -2,7 +2,11 @@ from datetime import datetime
 import json
 import os
 import re
+import tempfile
 from typing import List, Optional
+import urllib.error
+import urllib.parse
+import urllib.request
 import uuid
 import hashlib
 from langchain.schema import Document
@@ -29,6 +33,62 @@ def sha256_file(file_path: str, *, chunk_size: int = 1024 * 1024) -> str:
     for chunk in iter(lambda: f.read(chunk_size), b""):
       h.update(chunk)
   return h.hexdigest()
+
+def _download_pdf_to_tempfile(
+  url: str,
+  *,
+  timeout_s: float = 15.0,
+  user_agent: str = "hr-chatbot/1.0 (+langchain)",
+) -> tuple[str, str | None, str]:
+  """
+  Download a PDF to a temporary file.
+
+  Returns: (temp_path, sha256_hex_or_none, source_filename)
+  Raises: Exception on any failure (network/unexpected content).
+  """
+  parsed = urllib.parse.urlparse(url)
+  fallback_filename = os.path.basename(parsed.path or "") or "HR_ChatBot.pdf"
+  req = urllib.request.Request(url, headers={"User-Agent": user_agent})
+
+  with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+    content_type = (resp.headers.get("Content-Type") or "").lower()
+    content_disp = resp.headers.get("Content-Disposition") or ""
+
+    filename = fallback_filename
+    # Best-effort filename extraction from Content-Disposition.
+    m = re.search(r"filename\*?=(?:UTF-8'')?\"?([^\";]+)\"?", content_disp, flags=re.IGNORECASE)
+    if m:
+      filename = os.path.basename(m.group(1).strip()) or filename
+
+    # Stream to disk while hashing.
+    h = hashlib.sha256()
+    tmp = tempfile.NamedTemporaryFile(prefix="hr_knowledge_", suffix=".pdf", delete=False)
+    tmp_path = tmp.name
+    try:
+      first_chunk = b""
+      while True:
+        chunk = resp.read(1024 * 1024)
+        if not chunk:
+          break
+        if not first_chunk:
+          first_chunk = chunk[:16]
+        tmp.write(chunk)
+        h.update(chunk)
+      tmp.flush()
+    finally:
+      tmp.close()
+
+  # Validate PDF signature (many servers return HTML login pages with 200 OK).
+  if first_chunk[:4] != b"%PDF":
+    # Also allow explicit application/pdf even if signature isn't present for some reason.
+    if "application/pdf" not in content_type:
+      try:
+        os.unlink(tmp_path)
+      except Exception:
+        pass
+      raise ValueError(f"URL did not return a PDF (content-type: {content_type or 'unknown'})")
+
+  return tmp_path, h.hexdigest(), filename
 
 def _load_hr_pdf_documents(
   file_path: str,
@@ -565,39 +625,66 @@ def build_hr_knowledge_store(knowledge_collection_name: str, db_connection_strin
       return
     
     print("Loading HR knowledge...")
-    hr_data_path = os.path.abspath(
-      os.path.join(os.path.dirname(__file__), '..', 'data', 'HR_ChatBot.pdf')
-    )
+    hr_pdf_url_default = "https://odoo.sensoft.cloud/documents/content/FeDIxBcRTZeyaF0vTLVOsQo36?download=0"
+    hr_pdf_url = (os.getenv("HR_KNOWLEDGE_PDF_URL", hr_pdf_url_default) or "").strip()
 
-    if hr_data_path:
-      print(f"Found HR data at {os.path.basename(hr_data_path)}, loading...")
-      source_hash = None
+    hr_data_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "HR_ChatBot.pdf"))
+
+    # Prefer URL source (if available), fallback to bundled PDF.
+    temp_pdf_path: str | None = None
+    source_filename: str | None = None
+    source_hash: str | None = None
+    selected_path: str | None = None
+
+    if hr_pdf_url:
+      try:
+        print(f"Attempting to download HR PDF from URL: {hr_pdf_url}")
+        temp_pdf_path, source_hash, source_filename = _download_pdf_to_tempfile(hr_pdf_url)
+        selected_path = temp_pdf_path
+        print(f"✅ Downloaded HR PDF from URL as {source_filename}")
+      except Exception as e:
+        print(f"⚠️ HR URL download failed; falling back to local PDF. Reason: {e}")
+
+    if not selected_path:
+      selected_path = hr_data_path
+      source_filename = os.path.basename(hr_data_path)
       try:
         source_hash = sha256_file(hr_data_path)
       except Exception:
         source_hash = None
 
+    if selected_path:
+      print(f"Found HR data at {os.path.basename(selected_path)}, loading...")
+
       if knowledge_store_has_pdf_source(
         knowledge_collection_name=knowledge_collection_name,
         db_connection_string=db_connection_string,
-        source_filename=os.path.basename(hr_data_path),
+        source_filename=source_filename,
         source_hash=source_hash,
       ):
         print("⏭️ HR base PDF already loaded; skipping")
+        if temp_pdf_path:
+          try:
+            os.unlink(temp_pdf_path)
+          except Exception:
+            pass
         return
 
-      hr_docs = _load_hr_pdf_documents(
-        hr_data_path,
-        source_hash=source_hash,
-        source_filename=os.path.basename(hr_data_path),
-      )
-      if hr_docs:
+      print(f"Load from {selected_path} (filename: {source_filename}, hash: {source_hash})")
+      hr_docs = _load_hr_pdf_documents(selected_path, source_hash=source_hash, source_filename=source_filename)
+      try:
+        if hr_docs:
+          hr_docs = [_sanitize_document_metadata(doc) for doc in hr_docs]
+          knowledge_store.add_documents(hr_docs)
+          print(f"✅ Added {len(hr_docs)} documents from HR data")
+      except Exception as e:
+        print(f"❌ Failed to add data to knowledge store: {e}")
+      finally:
+        if temp_pdf_path:
           try:
-              hr_docs = [_sanitize_document_metadata(doc) for doc in hr_docs]
-              knowledge_store.add_documents(hr_docs)
-              print(f"✅ Added {len(hr_docs)} documents from HR data")
-          except Exception as e:
-              print(f"❌ Failed to add data to knowledge store: {e}")            
+            os.unlink(temp_pdf_path)
+          except Exception:
+            pass
 
 
   def setup_pgvector_store():
