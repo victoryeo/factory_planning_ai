@@ -1,7 +1,11 @@
+import os
 import json
-from typing import Literal, List
+from typing import Literal, List, Any
 
-from fastapi import APIRouter, HTTPException, FastAPI
+from fastapi import APIRouter, HTTPException, FastAPI, Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+import jwt
+from jwt import ExpiredSignatureError, InvalidTokenError
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel
 from langchain.schema import Document
@@ -18,6 +22,26 @@ def create_planning_router(
   fastapi_app: FastAPI | None = None,
 ) -> APIRouter:
   router = APIRouter()
+  bearer_scheme = HTTPBearer(auto_error=False)
+
+  def _verify_jwt(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+  ) -> dict[str, Any]:
+    """Verify Authorization: Bearer <jwt> and return decoded claims."""
+    if credentials is None or not credentials.scheme or credentials.scheme.lower() != "bearer":
+      raise HTTPException(status_code=401, detail="Missing bearer token")
+
+    jwt_secret = os.getenv("JWT_SECRET", "")
+    if not jwt_secret:
+      raise HTTPException(status_code=500, detail="Missing JWT_SECRET")
+
+    token_value = credentials.credentials
+    try:
+      return jwt.decode(token_value, jwt_secret, algorithms=["HS256"])
+    except ExpiredSignatureError:
+      raise HTTPException(status_code=401, detail="Token expired")
+    except InvalidTokenError:
+      raise HTTPException(status_code=401, detail="Invalid token")
 
   class PlanningRequest(BaseModel):
     assistant_type: Literal["manager", "worker"] | None = None
@@ -219,7 +243,7 @@ def create_planning_router(
     planning_workflow = planning_graph.compile(checkpoint=memory)
 
   @router.post("/planning")
-  async def planning(payload: PlanningRequest):
+  async def planning(payload: PlanningRequest, _claims: dict = Depends(_verify_jwt)):
     user_input = payload.message.strip() if payload.message else ""
     assistant_type = payload.assistant_type
     if not user_input:

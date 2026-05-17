@@ -2,6 +2,7 @@
 
 import { createContext, useContext, ReactNode, useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
+import { getAiEngineToken } from '../../services/auth/tokenStorage';
 
 interface AuthContextType {
   isLoggedIn: boolean;
@@ -36,7 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const checkAuth = () => {
-      const existingToken = localStorage.getItem('access_token');
+      const { accessToken: aiEngineToken } = getAiEngineToken();
+      const existingToken = aiEngineToken || localStorage.getItem('access_token');
       const existingUserInfo = localStorage.getItem('user_info');
       
       if (existingToken) {

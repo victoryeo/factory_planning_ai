@@ -1,5 +1,6 @@
 import { debug } from "console";
 import { apiRequest } from "./client";
+import { getAiEngineAuthHeaders } from "../auth/tokenStorage";
 
 export interface ChatMessage {
   id: string;
@@ -41,7 +42,7 @@ export const fetchTasks = async (
   const response = await apiRequest<{ tasks: Task[] }>(endpoint, {
     method: "GET",
     headers: {
-      Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+      ...getAiEngineAuthHeaders(),
     },
   });
 
@@ -61,7 +62,7 @@ export const completeTask = async (
   const response = await apiRequest<{ task: Task }>(endpoint, {
     method: "PUT",
     headers: {
-      Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+      ...getAiEngineAuthHeaders(),
     },
   });
 
@@ -83,7 +84,7 @@ export const deleteTask = async (
     {
       method: "PUT",
       headers: {
-        Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+        ...getAiEngineAuthHeaders(),
       },
     },
   );
@@ -101,11 +102,10 @@ export const chatWithAssistant = async (
 ): Promise<ChatResponse> => {
   const endpoint = "/planning";
 
-  console.log("access_token", localStorage.getItem("access_token"));
   const response = await apiRequest<any>(endpoint, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+      ...getAiEngineAuthHeaders(),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({

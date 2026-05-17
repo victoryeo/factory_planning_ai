@@ -24,8 +24,11 @@ async function apiRequest<T>(
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
+      const message =
+        (data && (data.detail || data.error || data.message)) ||
+        'An error occurred';
       return {
-        error: data.message || 'An error occurred',
+        error: typeof message === 'string' ? message : JSON.stringify(message),
         status: response.status,
       };
     }

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { handleSignIn } from '../../actions/auth'
 import { useAuth } from '../../contexts/AuthContext';
+import { setAiEngineToken } from '../../../services/auth/tokenStorage';
 
 export default function SignIn() {
   const [email, setEmail] = useState('')
@@ -64,9 +65,9 @@ export default function SignIn() {
       localStorage.setItem('user_info', JSON.stringify(userInfo));
 
       if (result2?.access_token) {
-        // Store the tokens
-        localStorage.setItem('access_token', result2.access_token);
-        localStorage.setItem('token_type', result2.token_type || 'bearer');
+        // Store the AI Engine backend JWT under dedicated keys to avoid collisions
+        // with OAuth/NextAuth tokens that also use `access_token`.
+        setAiEngineToken(result2.access_token, result2.token_type || 'bearer');
       }
       router.push('/')
     } else {

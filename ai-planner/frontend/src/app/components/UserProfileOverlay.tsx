@@ -2,6 +2,7 @@
 
 import UserProfileTable from './UserProfileTable';
 import { useAuth } from '../contexts/AuthContext';
+import { clearAiEngineToken } from '../../services/auth/tokenStorage';
 
 export default function UserProfileOverlay() {
   const {
@@ -21,8 +22,7 @@ export default function UserProfileOverlay() {
 
   const handleLogout = () => {
     // Clear tokens from localStorage
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('token_type');
+    clearAiEngineToken();
     localStorage.removeItem('user_info');
 
     setIsLoggedIn(false);
