@@ -31,10 +31,10 @@
 
 - `POST /hr/knowledge/upload` (URL download; optional `filename` overrides URL basename)
   curl -X POST "http://localhost:8000/hr/knowledge/upload" \
-  -F "url=https://example.com/policies/HR_Handbook.pdf" \
-  -F "category=policy" \
-  -F "user_id=admin" \
-  -F "filename=HR_Handbook.pdf"
+   -F "url=https://odoo.sensoft.cloud/documents/content/FeDIxBcRTZeyaF0vTLVOsQo36?download=0" \
+   -F "category=policy" \
+   -F "user_id=admin" \
+   -F "filename=HR_Handbook.pdf"
 
 - `POST /hr/knowledge/reload` (deprecated; alias of `/hr/knowledge/upload` for the base `HR_ChatBot.pdf`)
   curl -X POST "http://localhost:8000/hr/knowledge/reload" \
