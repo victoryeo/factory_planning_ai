@@ -268,7 +268,12 @@ def _download_pdf_url_to_path(
     },
     method="GET",
   )
-  with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+  try:
+    resp_ctx = urllib.request.urlopen(req, timeout=timeout_s)
+  except Exception as e:
+    raise HTTPException(status_code=400, detail="url open failed") from e
+
+  with resp_ctx as resp:
     content_type = resp.headers.get("Content-Type")
     fd, tmp_path = tempfile.mkstemp(prefix="hr_knowledge.url.", suffix=".pdf", dir=dest_dir)
     total = 0
