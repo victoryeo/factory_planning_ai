@@ -119,6 +119,48 @@ def create_hr_router(
       formatted.append(f"Document {i}{meta_str}:\n<<<\n{content}\n>>>{suffix}")
 
     return "\n\n".join(formatted)
+
+  def _format_source_citations(docs: List[Document], *, max_sources: int = 8) -> str:
+    """Return a compact 'Sources' section from retrieved doc metadata."""
+    if not docs:
+      return ""
+
+    seen: set[tuple[str, int | None]] = set()
+    items: list[str] = []
+    for doc in docs:
+      meta = dict(getattr(doc, "metadata", None) or {})
+      filename = (meta.get("source_filename") or meta.get("source") or "").strip()
+      if not filename:
+        continue
+
+      page_raw = meta.get("page")
+      page: int | None = None
+      if isinstance(page_raw, int):
+        # Many loaders use 0-based pages.
+        page = page_raw + 1
+      elif isinstance(page_raw, str):
+        try:
+          page = int(page_raw) + 1
+        except Exception:
+          page = None
+      page = None  # set page to None for deduplication since it's often unreliable
+
+      key = (filename, page)
+      if key in seen:
+        continue
+      seen.add(key)
+
+      if page is None:
+        items.append(f"- {filename}")
+      else:
+        items.append(f"- {filename} (page {page})")
+
+      if len(items) >= max(1, max_sources):
+        break
+
+    if not items:
+      return ""
+    return "\n\nSources:\n" + "\n".join(items)
     
   async def _hr_employee_agent(state: HRState) -> dict:
     user_text = _latest_user_text(state)
@@ -172,6 +214,11 @@ def create_hr_router(
       ],
     )
     reply = completion.choices[0].message.content or ""
+    reply = reply.strip()
+
+    citations = _format_source_citations(relevant_docs)
+    if citations:
+      reply = f"{reply}{citations}"
     return {"response": reply, "messages": [AIMessage(content=reply)]}
 
   def _hr_admin_agent(state: HRState) -> dict:
