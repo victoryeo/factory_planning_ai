@@ -1,1 +1,1 @@
-This is a nextjs frontend for factory ai.
+This is a nextjs frontend for AI planner.
