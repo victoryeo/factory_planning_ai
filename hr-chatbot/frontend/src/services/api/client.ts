@@ -1,4 +1,5 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
 
 interface ApiResponse<T> {
   data?: T;
@@ -8,10 +9,10 @@ interface ApiResponse<T> {
 
 async function apiRequest<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
 ): Promise<ApiResponse<T>> {
   const headers = {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
     ...options.headers,
   };
 
@@ -25,16 +26,16 @@ async function apiRequest<T>(
 
     if (!response.ok) {
       return {
-        error: data.message || 'An error occurred',
+        error: data.detail || "An error occurred",
         status: response.status,
       };
     }
 
     return { data, status: response.status };
   } catch (error) {
-    console.error('API request failed:', error);
+    console.error("API request failed:", error);
     return {
-      error: error instanceof Error ? error.message : 'Network error occurred',
+      error: error instanceof Error ? error.message : "Network error occurred",
       status: 500,
     };
   }
