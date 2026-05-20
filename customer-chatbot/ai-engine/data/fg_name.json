@@ -1,0 +1,1264 @@
+{
+  "noodles": [
+    {
+      "item_id": "ACA-N-S-001",
+      "name": "NAT - ORIGINAL RAMEN (7.5\") (10PKT x 4BOX)/CTN"
+    },
+    {
+      "item_id": "AJ-N-P-001",
+      "name": "NAT - PAN NOODLES (ORIGINAL)"
+    },
+    {
+      "item_id": "AJ-N-T-001",
+      "name": "NAT - THIN NOODLES (ORIGINAL)"
+    },
+    {
+      "item_id": "AJ-N-T-002",
+      "name": "NAT - THIN NOODLES (TURMERIC)"
+    },
+    {
+      "item_id": "AL-O-MS-001",
+      "name": "ORG - MULTIGRAIN MEE SUAR "
+    },
+    {
+      "item_id": "AS-N-P-001",
+      "name": "NAT - PAN NOODLES (ORIGINAL) - BULK"
+    },
+    {
+      "item_id": "AS-N-P-002",
+      "name": "NAT - PAN NOODLES (ORIGINAL) - BUNDLE"
+    },
+    {
+      "item_id": "BD-N-T-001",
+      "name": "NAT - LOW GI NOODLES (INSTANT) - Mala"
+    },
+    {
+      "item_id": "BD-N-T-002",
+      "name": "NAT - LOW GI NOODLES (INSTANT) - Black Pepper"
+    },
+    {
+      "item_id": "BD-N-T-003",
+      "name": "NAT - LOW GI NOODLES (INSTANT) - Pepper Soup"
+    },
+    {
+      "item_id": "BNC-N-C-001",
+      "name": "NAT - ORIGINAL YEE MEE"
+    },
+    {
+      "item_id": "BNC-O-C-001",
+      "name": "ORG - ORIGINAL YEE MEE"
+    },
+    {
+      "item_id": "BNC-O-C-003",
+      "name": "ORG - BROWN RICE YEE MEE"
+    },
+    {
+      "item_id": "BNC-O-C-005",
+      "name": "ORG - ORIGINAL YEE MEE (NO STICKER)"
+    },
+    {
+      "item_id": "BNC-O-CM-001",
+      "name": "ORG - ORIGINAL YEE MEE SUAR"
+    },
+    {
+      "item_id": "BNC-O-CM-002",
+      "name": "ORG - ORIGINAL YEE MEE SUAR (NO STICKER)"
+    },
+    {
+      "item_id": "BNC-O-MS-003",
+      "name": "ORG - LUXURIANT 4 COLOR MEE SUAR"
+    },
+    {
+      "item_id": "BNC-O-MS-003(1/4)",
+      "name": "ORG - LUXURIANT 4 COLOR MEE SUAR"
+    },
+    {
+      "item_id": "BNC-O-MS-003(2/4)",
+      "name": "ORG - LUXURIANT 4 COLOR MEE SUAR"
+    },
+    {
+      "item_id": "BNC-O-MS-003(3/4)",
+      "name": "ORG - LUXURIANT 4 COLOR MEE SUAR"
+    },
+    {
+      "item_id": "BNC-O-MS-003(4/4)",
+      "name": "ORG - LUXURIANT 4 COLOR MEE SUAR"
+    },
+    {
+      "item_id": "BO-O-K-001",
+      "name": "ORG - ORIGINAL KNIFE CUT NOODLES"
+    },
+    {
+      "item_id": "BO-O-MS-001",
+      "name": "ORG - BEETROOT MEE SUAR"
+    },
+    {
+      "item_id": "BO-O-P-001",
+      "name": "ORG - SPINACH PAN NOODLES"
+    },
+    {
+      "item_id": "BO-O-T-001",
+      "name": "ORG - PUMPKIN THIN NOODLES"
+    },
+    {
+      "item_id": "BO-O-WR-001",
+      "name": "ORG - YANG CHUN NOODLES (WR)"
+    },
+    {
+      "item_id": "BO-O-WT-001",
+      "name": "ORG - HIN HUA MEE SUAR (WT)"
+    },
+    {
+      "item_id": "BV-O-FB-001",
+      "name": "ORG - BUTTERFLY PASTA (QUINOA VEGETABLES)"
+    },
+    {
+      "item_id": "BV-O-FB-002",
+      "name": "ORG - SOMEN (QUINOA VEGETABLES)"
+    },
+    {
+      "item_id": "CA-O-MS-001",
+      "name": "ORG - SWEET POTATO MEE SUAR"
+    },
+    {
+      "item_id": "CA-O-R-001",
+      "name": "ORG - SWEET POTATO RAMEN"
+    },
+    {
+      "item_id": "CA-O-R-002",
+      "name": "ORG - SWEET POTATO RAMEN  (BULK) (63G/PC)"
+    },
+    {
+      "item_id": "CA-O-T-001",
+      "name": "ORG - TUMERIC THIN NOODLES"
+    },
+    {
+      "item_id": "CA-N-P-001",
+      "name": "NAT - ORIGINAL PAN NOODLES"
+    },
+    {
+      "item_id": "CA-N-T-001",
+      "name": "NAT - ORIGINAL THIN NOODLES"
+    },
+    {
+      "item_id": "CFI-N-CM-001",
+      "name": "NAT - ORIGINAL YEE MEE SUAR (ID)"
+    },
+    {
+      "item_id": "CFI-N-P-001",
+      "name": "NAT - ORIGINAL PAN NOODLES (ID)"
+    },
+    {
+      "item_id": "CFI-N-T-001",
+      "name": "NAT - TURMERIC THIN NOODLES (ID)"
+    },
+    {
+      "item_id": "CF-N-C-001",
+      "name": "NAT - CLAYPOT NOODLES"
+    },
+    {
+      "item_id": "CKF-N-C-001",
+      "name": "NAT - ORIGINAL YEE MEE"
+    },
+    {
+      "item_id": "CKF-N-C-002",
+      "name": "NAT - PUMPKIN YEE MEE"
+    },
+    {
+      "item_id": "CKF-N-C-003",
+      "name": "NAT - SPINACH YEE MEE"
+    },
+    {
+      "item_id": "CKF-N-C-004",
+      "name": "NAT - PURPLE SWEET POTATO YEE MEE"
+    },
+    {
+      "item_id": "CKF-N-C-005",
+      "name": "NAT - TOMATO YEE MEE"
+    },
+    {
+      "item_id": "CT-N-C-001",
+      "name": "NAT - ORIGINAL YEE MEE"
+    },
+    {
+      "item_id": "CT-O-C-001",
+      "name": "ORG - PUMPKIN YEE MEE"
+    }, 
+    {
+      "item_id": "CT-O-CM-001",
+      "name": "ORG - YEE MEE SUAR"
+    },
+    {
+      "item_id": "CT-O-MS-001",
+      "name": "CALCIUM SEAWEED MEE SUAR"
+    },
+    {
+      "item_id": "CT-O-P-001",
+      "name": "ORG - PAN MEE (ORIGINAL)"
+    } ,  
+    {
+      "item_id": "CT-O-P-002",
+      "name": "ORG - PAN MEE (ORIGINAL) - 70G"
+    },
+    {
+      "item_id": "CT-O-R-001",
+      "name": "ORG - SPINACH RAMEN (6PCS)"
+    },
+    { 
+      "item_id": "CT-O-R-002",
+      "name": "ORG - SPINACH NOODLES "
+    },
+    {
+      "item_id": "CT-O-T-001",
+      "name": "ORG - THIN NOODLES (ORIGINAL)"
+    },
+    {
+      "item_id": "DCA-O-FB-001",
+      "name": "ORG- BABY NOODLES - ORANGE (1MM-1.5\")"
+    },
+    {
+      "item_id": "DCA-O-S-001",
+      "name": "ORG- BABY NOODLES - PURPLE (1MM-4.5\")"
+    },
+    {
+      "item_id": "DCA-O-S-002",
+      "name": "ORG- BABY NOODLES - GREEN (3MM-4.5\")"
+    },
+    {
+      "item_id": "DDC-N-KC-001",
+      "name": "ORIGINAL KNIFE CUT NOODLES"
+    },
+    {
+      "item_id": "DM-N-P-001",
+      "name": "NAT - BEETROOT PAN MEE"
+    },
+    {
+      "item_id": "DM-N-P-002",
+      "name": "NAT - BROCCOLI PAN MEE"
+    },
+    {
+      "item_id": "DM-N-P-003",
+      "name": "NAT - CARROT PAN MEE"
+    },
+    {
+      "item_id": "DM-N-P-004",
+      "name": "NAT - CHARCOAL PAN MEE"
+    },
+    {
+      "item_id": "DM-N-P-005",
+      "name": "NAT - PUMPKIN PAN MEE"
+    },
+    {
+      "item_id": "DM-N-P-006",
+      "name": "NAT - SPINACH PAN MEE"
+    },
+    {
+      "item_id": "DM-N-S-001",
+      "name": "NAT - BABY PUMPKIN NOODLES (4.5\")"
+    },
+    {
+      "item_id": "DM-N-S-003",
+      "name": "NAT - BABY SPINACH NOODLES (4.5\")"
+    },
+    {
+      "item_id": "DM-N-S-004",
+      "name": "NAT - BABY TOMATO NOODLES (4.5\")"
+    },
+    {
+      "item_id": "DS-N-P-001",
+      "name": "NAT - PAN NOODLES (ORIGINAL)"
+    },
+    {
+      "item_id": "DS-N-R-001",
+      "name": "NAT - RAMEN (ORIGINAL)"
+    },
+    {
+      "item_id": "ECO-N-C-001",
+      "name": "NAT - ORIGINAL YEE MEE (NT)"
+    },
+    {
+      "item_id": "ECO-N-C-002",
+      "name": "NAT - PUMPKIN YEE MEE (NT)"
+    },
+    {
+      "item_id": "ECO-N-C-003",
+      "name": "NAT - POTATO YEE MEE (NT)"
+    },
+    {
+      "item_id": "ECO-N-C-004",
+      "name": "NAT - MULTIGRAIN YEE MEE (NT)"
+    },
+    {
+      "item_id": "ECO-N-C-005",
+      "name": "NAT - SPINACH YEE MEE (NT)"
+    },
+    {
+      "item_id": "ECO-N-C-006",
+      "name": "NAT - SWEET POTATO YEE MEE (NT)"
+    },
+    {
+      "item_id": "ECO-N-C-007",
+      "name": "NAT - TOMATO YEE MEE (NT)"
+    },
+    {
+      "item_id": "ECO-N-C-008",
+      "name": "NAT - FIVE VEGE YEE MEE (NT)"
+    },
+    {
+      "item_id": "ECO-N-CS-001",
+      "name": "NAT - SPINACH SHABU-SHABU NOODLES (NT) (400G/PKT)"
+    },
+    {
+      "item_id": "ECO-N-CS-002",
+      "name": "NAT - PUMPKIN SHABU-SHABU NOODLES (NT) (400G/PKT)"
+    },
+    {
+      "item_id": "ECO-N-CS-003",
+      "name": "NAT - MULTIGRAIN SHABU-SHABU NOODLES (NT)  (400G/PKT)"
+    },
+    {
+      "item_id": "ECO-N-CS-004",
+      "name": "NAT - TOMATO SHABU-SHABU NOODLES (NT)  (400G/PKT)"
+    },
+    {
+      "item_id": "ECO-N-CS-005",
+      "name": "NAT - POTATO SHABU-SHABU NOODLES (NT) (400G/PKT)"
+    },
+    {
+      "item_id": "ECO-O-MS-001",
+      "name": "ORG - ORIGINAL MEE SUAR (NT)"
+    },
+    {
+      "item_id": "ECO-O-MS-002",
+      "name": "ORG - PUMPKIN MEE SUAR (NT)"
+    },
+    {
+      "item_id": "ECO-O-MS-003",
+      "name": "ORG - SPINACH MEE SUAR (NT)"
+    },
+    {
+      "item_id": "ECO-O-MS-004",
+      "name": "ORG - BROWN RICE MEE SUAR (NT)"
+    },
+    {
+      "item_id": "ECO-O-MS-006",
+      "name": "ORG - 4 COLOUR MEE SUAR (NT)"
+    },
+    {
+      "item_id": "ECO-O-MS-006(1/4)",
+      "name": "ORG - 4 COLOUR MEE SUAR (NT)"
+    },
+    {
+      "item_id": "ECO-O-MS-006(2/4)",
+      "name": "ORG - 4 COLOUR MEE SUAR (NT)"
+    },
+    {
+      "item_id": "ECO-O-MS-006(3/4)",
+      "name": "ORG - 4 COLOUR MEE SUAR (NT)"
+    },
+    {
+      "item_id": "ECO-O-MS-006(4/4)",
+      "name": "ORG - 4 COLOUR MEE SUAR (NT)"
+    },
+    {
+      "item_id": "ECO-O-MS-007",
+      "name": "ORG - MULTIGRAIN MEE SUAR (NT)"
+    },
+    {
+      "item_id": "ECO-O-P-001",
+      "name": "ORG - PUMPKIN PAN MEE (NT)"
+    },
+    {
+      "item_id": "ECO-O-P-002",
+      "name": "ORG - SPINACH PAN MEE (NT)"
+    },
+    {
+      "item_id": "ECO-O-P-003",
+      "name": "ORG - QUINOA PAN MEE (NT)"
+    },
+    {
+      "item_id": "EF-N-P-001",
+      "name": "NAT - PAN NOODLES (ORIGINAL) - SQUARE"
+    },
+    {
+      "item_id": "EF-N-P-002",
+      "name": "NAT - PAN NOODLES (ORIGINAL) - ROUND"
+    },
+    {
+      "item_id": "EF-N-R-001",
+      "name": "NAT - RAMEN (ORIGINAL)"
+    },
+    {
+      "item_id": "EG-N-CM-001",
+      "name": "NAT- CLAYPOT NOODLES"
+    },
+    {
+      "item_id": "EHH-N-K-001",
+      "name": "NAT - ORIGINAL KNIFE CUT NOODLES"
+    },
+    {
+      "item_id": "EI-N-T-001",
+      "name": "NAT - AGARWOOD FINE NOODLES"
+    },
+    {
+      "item_id": "EMC-N-P-005",
+      "name": "NAT - CARROT NOODLES (P)"
+    },
+    {
+      "item_id": "EMC-N-P-006",
+      "name": "NAT - PUMPKIN NOODLES (P)"
+    },
+    {
+      "item_id": "EMC-N-P-007",
+      "name": "NAT - SPINACH NOODLES (P)"
+    },
+    {
+      "item_id": "EMC-N-P-008",
+      "name": "NAT - ORIGINAL NOODLES (P)"
+    },
+    {
+      "item_id": "EO-N-C-001",
+      "name": "NAT - PUMPKIN YEE MEE"
+    },
+    {
+      "item_id": "EO-N-C-002",
+      "name": "NAT - POTATO YEE MEE"
+    },
+    {
+      "item_id": "EO-N-C-003",
+      "name": "NAT - MULTIGRAIN YEE MEE"
+    },
+    {
+      "item_id": "EO-N-C-004",
+      "name": "NAT - SPINACH YEE MEE"
+    },
+    {
+      "item_id": "EO-N-C-005",
+      "name": "NAT - SWEET POTATO YEE MEE"
+    },
+    {
+      "item_id": "EO-N-C-006",
+      "name": "NAT - PUMPKIN YEE MEE (W/O STICKER)"
+    },
+    {
+      "item_id": "EO-N-C-007",
+      "name": "NAT - POTATO YEE MEE (W/O STICKER)"
+    },
+    {
+      "item_id": "EO-N-C-009",
+      "name": "NAT - SPINACH YEE MEE (W/O STICKER)"
+    },
+    {
+      "item_id": "EO-N-C-010",
+      "name": "NAT - SWEET POTATO YEE MEE (W/O STICKER)"
+    },
+    {
+      "item_id": "EO-N-CM-001",
+      "name": "NAT - PUMPKIN YEE MEE SUAR"
+    },
+    {
+      "item_id": "EO-N-CM-002",
+      "name": "NAT - POTATO YEE MEE SUAR"
+    },
+    {
+      "item_id": "EO-N-CM-003",
+      "name": "NAT - MULTIGRAIN YEE MEE SUAR"
+    },
+    {
+      "item_id": "EO-N-CS-001",
+      "name": "NAT - OAT STEAMBOAT MEE SUAR"
+    },
+    {
+      "item_id": "EO-N-MS-001",
+      "name": "NAT - BROWN RICE MEE SUAR"
+    },
+    {
+      "item_id": "EO-N-MS-002",
+      "name": "NAT - KOMBU MEE SUAR"
+    },
+    {
+      "item_id": "EO-N-S-003",
+      "name": "NAT - BUCKWHEAT STICK NOODLES (8.5\")"
+    },
+    {
+      "item_id": "EO-O-MS-001",
+      "name": "ORG - MEE SUAR"
+    },
+    {
+      "item_id": "EO-O-MS-002",
+      "name": "ORG - 8 TREASURE GRAIN MEE SUAR"
+    },
+    {
+      "item_id": "EO-O-MS-003",
+      "name": "ORG - 4 COLOUR MEE SUAR"
+    },
+    {
+      "item_id": "EO-O-MS-003(1/4)",
+      "name": "ORG - 4 COLOUR MEE SUAR"
+    },
+    {
+      "item_id": "EO-O-MS-003(2/4)",
+      "name": "ORG - 4 COLOUR MEE SUAR"
+    },
+    {
+      "item_id": "EO-O-MS-003(3/4)",
+      "name": "ORG - 4 COLOUR MEE SUAR"
+    },
+    {
+      "item_id": "EO-O-MS-003(4/4)",
+      "name": "ORG - 4 COLOUR MEE SUAR"
+    },
+    {
+      "item_id": "EVL-N-MS-001",
+      "name": "NAT - BROWN RICE MEE SUAR"
+    },
+    {
+      "item_id": "EVL-N-P-001",
+      "name": "NAT - BROWN RICE NOODLES (P)"
+    },
+    {
+      "item_id": "EVL-N-R-001",
+      "name": "NAT - BROWN RICE NOODLES (R)"
+    },
+    {
+      "item_id": "EW-N-RT-001",
+      "name": "NAT - ORIGINAL RAMEN"
+    },
+    {
+      "item_id": "EW-N-S-001",
+      "name": "NAT - SOBA (8.5\") (300G X 12PKT)/CTN"
+    },
+    {
+      "item_id": "EW-N-S-002",
+      "name": "NAT - ORIGINAL UDON (8.5\") (300G X 12PKT)/CTN"
+    },
+    {
+      "item_id": "FA-N-FB-001",
+      "name": "NAT - ORIGINAL UDON (R - 1\")"
+    },
+    {
+      "item_id": "FA-N-FB-002",
+      "name": "NAT - SUPER MIXED VEGE NOODLES (MS - 1\")"
+    },
+    {
+      "item_id": "FA-N-FB-003",
+      "name": "NAT - SUPER MIXED VEGE UDON - GREEN (R - 1\")"
+    },
+    {
+      "item_id": "FA-N-FB-004",
+      "name": "NAT - BABY ORIGINAL SOBA (MS - 1\")"
+    },
+    {
+      "item_id": "FA-N-FB-005",
+      "name": "NAT - 4 COLOUR ASSORTED UDON (R - 1\")"
+    },
+    {
+      "item_id": "FA-N-FB-005(1/4)",
+      "name": "NAT - 4 COLOUR ASSORTED UDON (R - 1\") (1/4)"
+    },
+    { 
+      "item_id": "FA-N-FB-005(2/4)",
+      "name": "NAT - 4 COLOUR ASSORTED UDON (R - 1\") (2/4)"
+    },
+    {
+      "item_id": "FA-N-FB-005(3/4)",
+      "name": "NAT - 4 COLOUR ASSORTED UDON (R - 1\") (3/4)"
+    },
+    {
+      "item_id": "FA-N-FB-005(4/4)",
+      "name": "NAT - 4 COLOUR ASSORTED UDON (R - 1\") (4/4)"
+    },
+    {
+      "item_id": "FA-N-K-001",
+      "name": "NAT - ORIGINAL KNIFE CUT NOODLES"
+    },
+    {
+      "item_id": "FA-N-K-002",
+      "name": "NAT - SPINACH KNIFE CUT NOODLES"
+    },
+    {
+      "item_id": "FA-N-MS-001",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - BROWN"
+    },
+    {
+      "item_id": "FA-N-MS-001(1/4)",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - BROWN"
+    },
+    {
+      "item_id": "FA-N-MS-001(2/4)",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - BROWN"
+    },
+    {
+      "item_id": "FA-N-MS-001(3/4)",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - BROWN"
+    },
+    {
+      "item_id": "FA-N-MS-001(4/4)",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - BROWN"
+    },
+    {
+      "item_id": "FA-N-MS-002",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - RED"
+    },
+    {
+      "item_id": "FA-N-MS-002(1/4)",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - RED"
+    },
+    {
+      "item_id": "FA-N-MS-002(2/4)",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - RED"
+    },
+    {
+      "item_id": "FA-N-MS-002(3/4)",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - RED"
+    },
+    {
+      "item_id": "FA-N-MS-002(4/4)",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - RED"
+    },
+    {
+      "item_id": "FA-N-MS-003",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - BLUE"
+    },
+    {
+      "item_id": "FA-N-MS-003(1/4)",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - BLUE"
+    },
+    {
+      "item_id": "FA-N-MS-003(2/4)",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - BLUE"
+    },
+    {
+      "item_id": "FA-N-MS-003(3/4)",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - BLUE"
+    },
+    {
+      "item_id": "FA-N-MS-003(4/4)",
+      "name": "NAT - 4 COLOUR NUTRI NOODLES - BLUE"
+    },        
+    {
+      "item_id": "FA-N-P-001",
+      "name": "NAT - SUPER MIXED VEGE NOODLES (GREEN)"
+    },
+    {
+      "item_id": "FA-N-P-002",
+      "name": "NAT - SUPER MIXED VEGE NOODLES (PURPLE)"
+    },
+    {
+      "item_id": "FA-N-P-003",
+      "name": "NAT - SUPER MIXED VEGE NOODLES (YELLOW)"
+    },
+    {
+      "item_id": "FA-N-R-001",
+      "name": "NAT - LITTLE DINASAUR SUPER MIXED KID UDON (GREEN)"
+    },
+    {
+      "item_id": "FA-N-R-002",
+      "name": "NAT - LITTLE HIPPO SUPER MIXED KID UDON (PURPLE)"
+    },
+    { 
+      "item_id": "FA-N-R-003",
+      "name": "NAT - LITTLE PENGUIN SUPER MIXED KID UDON (WHITE)"
+    },
+    {
+      "item_id": "FA-N-R-004",
+      "name": "NAT - LITTLE LION SUPER MIXED KID UDON (YELLOW)"
+    },
+    {
+      "item_id": "FA-N-R-005",
+      "name": "NAT - LITTLE RABBIT SUPER MIXED KID UDON (RED)"
+    },
+    {
+      "item_id": "FA-N-S-001",
+      "name": "NAT- BABY BROCCOLI NOODLES (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-002",
+      "name": "NAT- BABY CARROT NOODLES (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-003",
+      "name": "NAT- BABY PUMPKIN NOODLES (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-004",
+      "name": "NAT- BABY QUINOA NOODLES (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-005",
+      "name": "NAT- BABY SPINACH NOODLES (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-006",
+      "name": "NAT- BABY TOMATO NOODLES (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-009",
+      "name": "NAT - GREEN BABY NOODLES  (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-010",
+      "name": "NAT - GRAIN BABY NOODLES  (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-011",
+      "name": "NAT - PURPLE BABY NOODLES  (4.5\")"
+    },
+    {
+      "item_id": "FA-O-FB-001",
+      "name": "BJ057_ORG - SUPERMIX BABY BUTTERFLY NOODLES - GREEN"
+    },
+    {
+      "item_id": "FA-O-FB-002",
+      "name": "BJ056_ORG - SUPERMIX BABY BUTTERFLY NOODLES - RED"
+    },
+    {
+      "item_id": "FA-O-FB-003",
+      "name": "BJ059_ORG - SUPERMIX BABY UDON - GREEN"
+    },
+    {
+      "item_id": "FA-O-FB-004",
+      "name": "BJ058_ORG - SUPERMIX BABY UDON - RED"
+    },
+    {
+      "item_id": "FA-S-001",
+      "name": "HIMALAYAN ROCK SALT"
+    },
+    {
+      "item_id": "FA-N-FB-001",
+      "name": "NAT - ORIGINAL UDON (R - 1\") (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-002",
+      "name": "NAT - SUPER MIXED VEGE UDON - GREEN (R - 1\") (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-003",
+      "name": "NAT - SUPER MIXED VEGE UDON - RED (R - 1\") (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-004",
+      "name": "NAT - SUPER MIXED VEGE UDON - YELLOW (R - 1\") (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-005",
+      "name": "NAT - BABY QUINOA UDON - GREEN (R - 1\") (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-006",
+      "name": "NAT - BABY QUINOA UDON - YELLOW (R - 1\") (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-007",
+      "name": "NAT - BABY CHIA SEED UDON - CHLORELLA (R - 1\") (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-008",
+      "name": "NAT - BABY CHIA SEED UDON - TOMATO (R - 1\") (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-011",
+      "name": "NAT - BUTTERFLY QUINOA BABY NOODLES - PURPLE (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-012",
+      "name": "NAT - BUTTERFLY QUINOA BABY NOODLES - WHITE (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-013",
+      "name": "NAT - QUINOA BABY SOBA - GREEN (MS - 1\") (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-014",
+      "name": "NAT - QUINOA BABY SOBA - RED (MS - 1\") (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-015",
+      "name": "NAT - QUINOA BABY SOBA - PURPLE (MS - 1\") (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-016",
+      "name": "NAT - QUINOA BABY SOBA - WHITE (MS - 1\") (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-017",
+      "name": "NAT - CARTOON BABY CARROT NOODLES (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-018",
+      "name": "NAT - CARTOON BABY PUMPKIN NOODLES (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-019",
+      "name": "NAT - CARTOON BABY PURPLE SWEET POTATO NOODLES (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-020",
+      "name": "NAT - CARTOON BABY SPINACH NOODLES (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-021",
+      "name": "NAT - CARTOON BABY TOMATO NOODLES (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-022",
+      "name": "NAT - CARTOON BABY NOODLES - GREEN (SANRIO)"
+    },
+    {
+      "item_id": "FA-N-FB-023",
+      "name": "NAT - CARTOON BABY NOODLES - BLUE (SANRIO)"
+    },
+    { 
+      "item_id": "FA-N-S-015",
+      "name": "NAT- BABY BROCCOLI NOODLES (SANRIO) (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-016",
+      "name": "NAT- BABY CARROT NOODLES (SANRIO) (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-017",
+      "name": "NAT- BABY PUMPKIN NOODLES (SANRIO) (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-018",
+      "name": "NAT- BABY QUINOA NOODLES (SANRIO) (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-019",
+      "name": "NAT- BABY SPINACH NOODLES (SANRIO) (4.5\")"
+    },
+    {
+      "item_id": "FA-N-S-020",
+      "name": "NAT- BABY TOMATO NOODLES (SANRIO) (4.5\")"
+    },
+    {
+      "item_id": "FMC-O-C-001",
+      "name": "ORG - YEE MEE"
+    },
+    {
+      "item_id": "FMC-O-FB-001",
+      "name": "ORG - WILD RICE FLAKE NOODLES"
+    },
+    {
+      "item_id": "FMC-O-MS-001",
+      "name": "ORG - MEE SUAR"
+    },
+    {
+      "item_id": "FMC-O-R-001",
+      "name": "ORG - CHARCOAL NOODLES (R)"
+    },
+    {
+      "item_id": "FMC-O-R-002",
+      "name": "ORG - SPIRULINA NOODLES (R)"
+    },
+    {
+      "item_id": "FMC-O-R-003",
+      "name": "ORG - SEAWEED NOODLES (R)"
+    },
+    {
+      "item_id": "FMC-O-R-004",
+      "name": "ORG - SPINACH NOODLES (R)"
+    },
+    {
+      "item_id": "FMC-O-R-005",
+      "name": "ORG - WHOLEMEAL NOODLES (R)"
+    },
+    {
+      "item_id": "FMC-O-R-006",
+      "name": "ORG - WILD RICE NOODLES (R)"
+    },
+    {
+      "item_id": "FMC-O-WR-001",
+      "name": "ORG - MISOYA"
+    },
+    {
+      "item_id": "FM-N-F-001",
+      "name": "NAT - FLAKE NOODLES (ORIGINAL)"
+    },
+    {
+      "item_id": "FM-N-P-001",
+      "name": "NAT - PAN NOODLES (ORIGINAL)"
+    },
+    {
+      "item_id": "FM-N-R-001",
+      "name": "NAT - RAMEN (ORIGINAL)"
+    },
+    {
+      "item_id": "FW-N-C-001",
+      "name": "NAT - CLAYPOT YEE MEE"
+    },
+    {
+      "item_id": "GBF-N-C-001",
+      "name": "NAT - CLAYPOT YEE MEE (NOVA)"
+    },
+    {
+      "item_id": "GBT-N-C-001",
+      "name": "NAT - ORIGINAL YEE MEE"
+    },
+    {
+      "item_id": "GBT-N-C-002",
+      "name": "NAT - PUMPKIN YEE MEE"
+    },
+    {
+      "item_id": "GBT-N-F-002",
+      "name": "NAT - OAT FLAKE NOODLES"
+    },
+    {
+      "item_id": "GBT-N-F-003",
+      "name": "NAT - PUMPKIN FLAKE NOODLES"
+    },
+    {
+      "item_id": "GBT-N-F-005",
+      "name": "NAT - SWEET POTATO FLAKE NOODLES"
+    },
+    {
+      "item_id": "GBT-N-F-006",
+      "name": "NAT - TOMATO FLAKE NOODLES"
+    },
+    {
+      "item_id": "GBT-N-K-001",
+      "name": "NAT - 5 COLORS KNIFE CUT NOODLES"
+    },
+    {
+      "item_id": "GBT-N-K-001(1/5)",
+      "name": "NAT - 5 COLORS KNIFE CUT NOODLES"
+    },
+    {
+      "item_id": "GBT-N-K-001(2/5)",
+      "name": "NAT - 5 COLORS KNIFE CUT NOODLES"
+    },
+    {
+      "item_id": "GBT-N-K-001(3/5)",
+      "name": "NAT - 5 COLORS KNIFE CUT NOODLES"
+    },
+    {
+      "item_id": "GBT-N-K-001(4/5)",
+      "name": "NAT - 5 COLORS KNIFE CUT NOODLES"
+    },
+    {
+      "item_id": "GBT-N-K-001(5/5)",
+      "name": "NAT - 5 COLORS KNIFE CUT NOODLES"
+    },
+    {
+      "item_id": "GBT-N-MS-001",
+      "name": "NAT - 2 COLORS PUMPKIN+BLACK OAT MEE SUAR"
+    },
+    {
+      "item_id": "GBT-N-MS-001(1/2)",
+      "name": "NAT - 2 COLORS PUMPKIN+BLACK OAT MEE SUAR"
+    },
+    {
+      "item_id": "GBT-N-MS-001(2/2)",
+      "name": "NAT - 2 COLORS PUMPKIN+BLACK OAT MEE SUAR"
+    },
+    {
+      "item_id": "GBT-N-MS-002",
+      "name":"NAT - 2 COLORS MILLET+RED RICE MEE SUAR"
+    },
+    {
+      "item_id": "GBT-N-MS-002(1/2)",
+      "name":"NAT - 2 COLORS MILLET+RED RICE MEE SUAR"
+    },
+    {
+      "item_id": "GBT-N-MS-002(2/2)",
+      "name":"NAT - 2 COLORS MILLET+RED RICE MEE SUAR"
+    },
+    {
+      "item_id": "GBT-N-P-001",
+      "name":"NAT - BLACK RICE PAN MEE"
+    },
+    {
+      "item_id": "GBT-N-P-002",
+      "name":"NAT - MILLET PAN MEE"
+    },
+    {
+      "item_id": "GBT-N-P-003",
+      "name":"NAT - PUMPKIN PAN MEE"
+    },
+    {
+      "item_id": "GBT-N-P-007",
+      "name":"NAT - SPINACH PAN MEE"
+    },
+    {
+      "item_id": "GBT-N-R-001",
+      "name":"NAT - BEETROOT RAMEN"
+    },
+    {
+      "item_id": "GBT-N-R-002",
+      "name":"NAT - OAT RAMEN"
+    },
+    {
+      "item_id": "GBT-N-R-003",
+      "name":"NAT - PUMPKIN RAMEN"
+    },
+    {
+      "item_id": "GBT-N-R-004",
+      "name":"NAT - SWEET POTATO RAMEN"
+    },
+    {
+      "item_id": "GBT-N-R-005",
+      "name":"NAT - ORIGINAL RAMEN"
+    },
+    {
+      "item_id": "GBT-N-R-012",
+      "name":"NAT - MUSHROOM BURDOCK RAMEN"
+    },
+    {
+      "item_id": "GBT-N-R-013",
+      "name":"NAT - SPINACH RAMEN"
+    },
+    {
+      "item_id": "GBT-N-T-001",
+      "name":"NAT - RED BROWN RICE THIN NOODLES"
+    },
+    {
+      "item_id": "GBT-N-T-002",
+      "name":"NAT - THIN NOODLES - ID"
+    },
+    {
+      "item_id": "GD-N-WMS-001",
+      "name":"NAT - MEE SUAR (WMS) (45G/PC)"
+    },
+    {
+      "item_id": "GHS-N-MS-001",
+      "name":"NAT - 4 COLOUR MEE SUAR"
+    },
+    {
+      "item_id": "GHS-N-MS-001(1/4)",
+      "name":"NAT - 4 COLOUR MEE SUAR"
+    },
+    {
+      "item_id": "GHS-N-MS-001(2/4)",
+      "name":"NAT - 4 COLOUR MEE SUAR"
+    },
+    {
+      "item_id": "GHS-N-MS-001(3/4)",
+      "name":"NAT - 4 COLOUR MEE SUAR"
+    },
+    {
+      "item_id": "GHS-N-MS-001(4/4)",
+      "name":"NAT - 4 COLOUR MEE SUAR"
+    },
+    {
+      "item_id": "GHS-N-R-001",
+      "name":"NAT - PUMPKIN NOODLES (R - EAGLOBE)"
+    },
+    {
+      "item_id": "GHS-N-R-002",
+      "name":"NAT - SPINACH NOODLES (R - EAGLOBE)"
+    },
+    {
+      "item_id": "GHS-N-R-004",
+      "name":"NAT - BEETROOT NOODLES (R - EAGLOBE)"
+    },
+    {
+      "item_id": "GHS-N-R-005",
+      "name":"NAT - SWEET POTATO NOODLES (R - EAGLOBE)"
+    },
+    {
+      "item_id": "GHS-N-R-012",
+      "name":"NAT - SPINACH NOODLES (R - HENG'S)"
+    },
+    {
+      "item_id": "GHS-N-R-015",
+      "name":"NAT - SWEET POTATO NOODLES (R - HENG'S)"
+    },
+    {
+      "item_id": "GN-O-FB-001",
+      "name":"ORG - MINI BUTTERFLY VEGETABLE PASTA"
+    },
+    {
+      "item_id": "GN-O-FB-001(1/4)",
+      "name":"ORG - MINI BUTTERFLY VEGETABLE PASTA"
+    },
+    {
+      "item_id": "GN-O-FB-001(2/4)",
+      "name":"ORG - MINI BUTTERFLY VEGETABLE PASTA"
+    },
+    {
+      "item_id": "GN-O-FB-001(3/4)",
+      "name":"ORG - MINI BUTTERFLY VEGETABLE PASTA"
+    },
+    {
+      "item_id": "GN-O-FB-001(4/4)",
+      "name":"ORG - MINI BUTTERFLY VEGETABLE PASTA"
+    },
+    {
+      "item_id": "GN-O-FB-002",
+      "name":"ORG - MINI FETTUCINE VEGETABLE PASTA"
+    },
+    {
+      "item_id": "GN-O-FB-002(1/4)",
+      "name":"ORG - MINI FETTUCINE VEGETABLE PASTA"
+    },
+    {
+      "item_id": "GN-O-FB-002(2/4)",
+      "name":"ORG - MINI FETTUCINE VEGETABLE PASTA"
+    },
+    {
+      "item_id": "GN-O-FB-002(3/4)",
+      "name":"ORG - MINI FETTUCINE VEGETABLE PASTA"
+    },
+    {
+      "item_id": "GN-O-FB-002(4/4)",
+      "name":"ORG - MINI FETTUCINE VEGETABLE PASTA"
+    },
+    {
+      "item_id": "GN-O-FB-003",
+      "name":"ORG - MINI FETTUCINE VEGETABLE PASTA (SEP)"
+    },
+    {
+      "item_id": "GN-O-FB-003(1/4)",
+      "name":"ORG - MINI FETTUCINE VEGETABLE PASTA (SEP)"
+    },
+    {
+      "item_id": "GN-O-FB-003(2/4)",
+      "name":"ORG - MINI FETTUCINE VEGETABLE PASTA (SEP)"
+    },
+    {
+      "item_id": "GN-O-FB-003(3/4)",
+      "name":"ORG - MINI FETTUCINE VEGETABLE PASTA (SEP)"
+    },
+    {
+      "item_id": "GN-O-FB-003(4/4)",
+      "name":"ORG - MINI FETTUCINE VEGETABLE PASTA (SEP)"
+    },
+    {
+      "item_id": "GN-O-R-001",
+      "name":"ORG - SPINACH NOODLES"
+    },
+    {
+      "item_id": "GN-O-R-002",
+      "name":"ORG - BEETROOT NOODLES"
+    },
+    {
+      "item_id": "GN-O-R-003",
+      "name":"ORG - PUMPKIN NOODLES"
+    },
+    {
+      "item_id": "GP-O-T-001",
+      "name":"ORG - THIN NOODLES"
+    },
+    {
+      "item_id": "GP-O-C-001",
+      "name":"ORG - ORIGINAL YEE MEE (4PCS) (WIDE' T)"
+    },
+    {
+      "item_id": "GP-O-C-007",
+      "name":"ORG - ORIGINAL YEE MEE (CF)"
+    },
+    {
+      "item_id": "GP-O-C-008",
+      "name":"ORG - PUMPKIN YEE MEE (CF)"
+    },
+    {
+      "item_id": "GP-O-C-009",
+      "name":"ORG - POTATO YEE MEE (CF)"
+    },
+    {
+      "item_id": "GP-O-MS-001",
+      "name":"ORG - ORIGINAL MEE SUAR (WIDE' T)"
+    },
+    {
+      "item_id": "GP-O-MS-004",
+      "name":"ORG - 4 COLOUR MEE SUAR (WIDE' T)"
+    },
+    {
+      "item_id": "GP-O-MS-004(1/4)",
+      "name":"ORG - 4 COLOUR MEE SUAR (WIDE' T)"
+    },
+    {
+      "item_id": "GP-O-MS-004(2/4)",
+      "name":"ORG - 4 COLOUR MEE SUAR (WIDE' T)"
+    },
+    {
+      "item_id": "GP-O-MS-004(3/4)",
+      "name":"ORG - 4 COLOUR MEE SUAR (WIDE' T)"
+    },
+    {
+      "item_id": "GP-O-MS-004(4/4)",
+      "name":"ORG - 4 COLOUR MEE SUAR (WIDE' T)"
+    },
+    {
+      "item_id": "GP-O-R-001",
+      "name":"ORG - ORIGINAL RAMEN (WIDE' T)"
+    },
+    {
+      "item_id": "GN-O-R-004",
+      "name":"ORG - 4 COLORS RAMEN (WIDE' T)"
+    },
+    {
+      "item_id": "GN-O-R-004(1/4)",
+      "name":"ORG - 4 COLORS RAMEN (WIDE' T)"
+    },
+    {
+      "item_id": "GN-O-R-004(2/4)",
+      "name":"ORG - 4 COLORS RAMEN (WIDE' T)"
+    },
+    {
+      "item_id": "GN-O-R-004(3/4)",
+      "name":"ORG - 4 COLORS RAMEN (WIDE' T)"
+    },
+    {
+      "item_id": "GN-O-R-004(4/4)",
+      "name":"ORG - 4 COLORS RAMEN (WIDE' T)"
+    },
+    {
+      "item_id": "GY-N-C-002",
+      "name":"NAT - BROWN RICE YEE MEE"
+    },
+    {
+      "item_id": "GY-N-C-004",
+      "name":"NAT - SHITAKE YEE MEE"
+    },
+    {
+      "item_id": "GY-N-MS-001",
+      "name":"NAT - MILLET MEE SUAR"
+    },
+    {
+      "item_id": "HAI-N-T-001",
+      "name":"NAT - TURMERIC THIN NOODLES (ID)"
+    },
+    {
+      "item_id": "HA-N-R-001",
+      "name":"NAT - RAMEN (CURRY CRAB)"
+    },
+    {
+      "item_id": "HPG-N-P-001",
+      "name":"NAT - PUMPKIN NOODLES (P)"
+    },
+    {
+      "item_id": "HPG-N-P-002",
+      "name":"NAT - SPINACH NOODLES (P)"
+    },
+    {
+      "item_id": "HPG-N-R-001",
+      "name":"NAT - ORIGINAL RAMEN"
+    },
+    {
+      "item_id": "HPG-N-R-002",
+      "name":"NAT - CARROT RAMEN"
+    },
+    {
+      "item_id": "IKT-N-CM-003",
+      "name":"NAT - YEE MEE (12PKT)"
+    },
+    {
+      "item_id": "IPT-N-RT-001",
+      "name":"NAT - ORIGINAL RAMEN - ID"
+    },
+    {
+      "item_id": "IZ-N-R-001",
+      "name":"NAT - TODDLER WILD RICE RAMEN"
+    },
+    {
+      "item_id": "IZ-N-T-001",
+      "name":"NAT - TODDLER PUMPKIN NOODLES (T)"
+    },
+    {
+      "item_id": "IZ-N-T-002",
+      "name":"NAT - TODDLER SPINACH NOODLES (T)"
+    }
+  ]
+}
