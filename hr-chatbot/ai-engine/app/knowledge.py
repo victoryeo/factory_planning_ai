@@ -641,6 +641,9 @@ def build_hr_knowledge_store(knowledge_collection_name: str, db_connection_strin
         print(f"Attempting to download HR PDF from URL: {hr_pdf_url}")
         temp_pdf_path, source_hash, source_filename = _download_pdf_to_tempfile(hr_pdf_url)
         selected_path = temp_pdf_path
+        # Normalize common filename quirks (e.g., "HR ChatBot .pdf" -> "HR ChatBot.pdf")
+        if source_filename:
+          source_filename = re.sub(r"\s+(\.pdf)$", r"\1", source_filename, flags=re.IGNORECASE)
         print(f"✅ Downloaded HR PDF from URL as {source_filename}")
       except Exception as e:
         print(f"⚠️ HR URL download failed; falling back to local PDF. Reason: {e}")
