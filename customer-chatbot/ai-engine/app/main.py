@@ -7,12 +7,10 @@ from openai import OpenAI
 from .supabase_client import supabase
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
-from .workflow import create_planning_router
+from .workflow import create_status_router
 from passlib.context import CryptContext
 import jwt
-from .task_handlers import TaskMessageRequest, _handle_task_message
 from .knowledge import build_factory_knowledge_store, count_knowledge_store_documents
-from .knowledge import build_hr_knowledge_store
 from contextlib import asynccontextmanager
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -147,7 +145,7 @@ def _system_message(
   )
 
 app.include_router(
-  create_planning_router(
+  create_status_router(
     qwen_client,
     qwen_model,
     dashscope_api_key,
@@ -184,38 +182,6 @@ async def chatbot(payload: ChatRequest):
     return {"reply": reply}
   except Exception as exc:
     raise HTTPException(status_code=500, detail=str(exc))
-
-@app.post("/manager/tasks")
-@app.post("/manager/tasks/")
-async def manager_tasks(payload: TaskMessageRequest):
-  return _handle_task_message(
-    "manager",
-    payload,
-    qwen_client=qwen_client,
-    qwen_model=qwen_model,
-    dashscope_api_key=dashscope_api_key,
-  )
-
-@app.get("/manager/tasks")
-@app.get("/manager/tasks/")
-async def manager_tasks_get():
-  return {"tasks": []}
-
-@app.post("/worker/tasks")
-@app.post("/worker/tasks/")
-async def worker_tasks(payload: TaskMessageRequest):
-  return _handle_task_message(
-    "worker",
-    payload,
-    qwen_client=qwen_client,
-    qwen_model=qwen_model,
-    dashscope_api_key=dashscope_api_key,
-  )
-
-@app.get("/worker/tasks")
-@app.get("/worker/tasks/")
-async def worker_tasks_get():
-  return {"tasks": []}
 
 @app.post("/register")
 @app.post("/register/")

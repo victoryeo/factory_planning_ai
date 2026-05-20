@@ -14,7 +14,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import MessagesState, START
 from langchain_core.messages import AIMessage, HumanMessage, BaseMessage
 
-def create_planning_router(
+def create_status_router(
   qwen_client,
   qwen_model: str,
   dashscope_api_key: str,
@@ -39,19 +39,19 @@ def create_planning_router(
     try:
       return jwt.decode(token_value, jwt_secret, algorithms=["HS256"])
     except ExpiredSignatureError:
-      raise HTTPException(status_code=401, detail="Token expired")
+      pass
     except InvalidTokenError:
       raise HTTPException(status_code=401, detail="Invalid token")
 
-  class PlanningRequest(BaseModel):
-    assistant_type: Literal["manager", "worker"] | None = None
+  class StatusRequest(BaseModel):
+    assistant_type: Literal["customer"] | None = None
     message: str
     user_id: str | None = None
     thread_id: str | None = None
 
-  class PlanningState(MessagesState):
+  class StatusState(MessagesState):
     input: str
-    route: Literal["planner", "task"]
+    route: Literal["status"]
     assistant_type: str | None
     response: str
 
@@ -71,7 +71,7 @@ def create_planning_router(
         out.append({"role": "assistant", "content": m.content})
     return out
 
-  def _latest_user_text(state: PlanningState) -> str:
+  def _latest_user_text(state: StatusState) -> str:
     text = (state.get("input") or "").strip()
     if text:
       return text
@@ -80,22 +80,16 @@ def create_planning_router(
       return (msgs[-1].content or "").strip()
     return ""
 
-  def _ingest_input(state: PlanningState) -> dict:
+  def _ingest_input(state: StatusState) -> dict:
     user_text = _latest_user_text(state)
     if not user_text:
       return {}
     return {"messages": [HumanMessage(content=user_text)], "input": user_text}
 
-  def _planning_classifier(state: PlanningState) -> dict:
+  def _status_classifier(state: StatusState) -> dict:
     text = _latest_user_text(state).lower()
-    task_keywords = {
-      "error", "fault", "alarm", "code", "troubleshoot", "troubleshooting",
-      "maintenance", "repair", "fix", "issue", "problem", "diagnose",
-      "safety", "compliance", "hygiene", "sanitation", "sop", "protocol",
-      "checklist", "log", "inspection", "audit", "operator", "chat"
-    }
-    planner_keywords = {
-      "plan", "schedule", "queue", "production", "batch", "batches",
+    status_keywords = {
+      "status", "schedule", "queue", "production", "batch", "batches",
       "throughput", "capacity", "sequence", "line", "line balance",
       "mixing", "mixer", "steamer", "drying", "dryer", "packaging",
       "inventory", "stock", "ingredient", "expiry", "expiration", "raw material",
@@ -105,11 +99,9 @@ def create_planning_router(
       "production order", "manufacturing order", "mo", "mrp.production", "mrp.bom"
     }
 
-    if any(keyword in text for keyword in task_keywords):
-      return {"route": "task"}
-    if any(keyword in text for keyword in planner_keywords):
-      return {"route": "planner"}
-    return {"route": "task"}
+    if any(keyword in text for keyword in status_keywords):
+      return {"route": "status"}
+    return {"route": "status"}
 
   def _format_documents(docs: List[Document]) -> str:
       """Format documents for prompt"""
@@ -122,9 +114,9 @@ def create_planning_router(
       
       return "\n\n".join(formatted)
     
-  async def _planning_planner_agent(state: PlanningState) -> dict:
+  async def _status_agent(state: StatusState) -> dict:
     user_text = _latest_user_text(state)
-    print("Invoking planner agent with input:", user_text)
+    print("Invoking status agent with input:", user_text)
     relevant_docs = []
     tool_context = ""
 
@@ -168,15 +160,14 @@ def create_planning_router(
       relevant_docs = knowledge_store.similarity_search(user_text, k=3)
     formatted_docs = _format_documents(relevant_docs)
     prompt_content = (
-      "You are an AI Planning Agent for a noodle factory. Provide a concise, "
-      "actionable production plan that optimizes throughput and reduces waste. "
+      "You are an AI Status Agent for a noodle factory. Provide a concise, "
+      "clear status of customer orders. "
       "Include 3-6 steps covering batch setup, machine sequence, inventory checks, "
-      "and any risks or bottlenecks. If key inputs are missing, ask 1-2 short clarifying questions.\n\n"
+      "and any risks or bottlenecks. If anything is missing, ask 1-2 short clarifying questions.\n\n"
       "Retrieved Factory Content:\n"
       f"{formatted_docs}"
       f"{tool_context}"
-      "Treat Raw material types same as ingredients, and quantities as critical information for planning. "
-      "If you see them, incorporate them into the plan and highlight any potential issues (e.g., insufficient quantity, missing ingredient)."
+      "Highlight any potential issues (e.g., insufficient quantity, missing ingredient)."
     )
     history_messages = _to_openai_chat_messages(state.get("messages") or [])
     completion = qwen_client.chat.completions.create(
@@ -192,58 +183,27 @@ def create_planning_router(
     reply = completion.choices[0].message.content or ""
     return {"response": reply, "messages": [AIMessage(content=reply)]}
 
-  def _planning_task_agent(state: PlanningState) -> dict:
-    user_text = _latest_user_text(state)
-    print("Invoking task agent with input:", user_text)
-
-    assistant_type = (state.get("assistant_type") or "worker").strip().lower()
-    system_prompt = (
-      "You are an AI Floor Manager for a noodle factory. Provide concise, "
-      "actionable guidance, prioritize safety and compliance, and output any "
-      "tasks or next steps as a short bulleted list when appropriate."
-      if assistant_type == "manager"
-      else
-      "You are an AI Worker Assistant for a noodle factory. Provide clear, "
-      "step-by-step instructions, safety reminders, and confirm understanding. "
-      "If a task is unsafe or requires approval, say so and suggest escalation."
-    )
-    history_messages = _to_openai_chat_messages(state.get("messages") or [])
-    completion = qwen_client.chat.completions.create(
-      model=qwen_model,
-      messages=[
-        {"role": "system", "content": system_prompt},
-        *history_messages,
-      ],
-    )
-    reply = completion.choices[0].message.content or ""
-    return {"response": reply, "messages": [AIMessage(content=reply)]}
-
-  def _planning_router(state: PlanningState) -> str:
-    return "task_agent" if state.get("route") == "task" else "planner_agent"
+  def _status_router(state: StatusState) -> str:
+    return "status_agent"
 
   memory = MemorySaver()
 
-  planning_graph = StateGraph(PlanningState)
-  planning_graph.add_node("ingest", _ingest_input)
-  planning_graph.add_node("classifier", _planning_classifier)
-  planning_graph.add_node("planner_agent", _planning_planner_agent)
-  planning_graph.add_node("task_agent", _planning_task_agent)
-  planning_graph.add_edge(START, "ingest")
-  planning_graph.add_edge("ingest", "classifier")
-  planning_graph.add_conditional_edges("classifier", _planning_router, {
-    "planner_agent": "planner_agent",
-    "task_agent": "task_agent"
-  })
-  planning_graph.add_edge("planner_agent", END)
-  planning_graph.add_edge("task_agent", END)
+  status_graph = StateGraph(StatusState)
+  status_graph.add_node("ingest", _ingest_input)
+  status_graph.add_node("classifier", _status_classifier)
+  status_graph.add_node("status_agent", _status_agent)
+  status_graph.add_edge(START, "ingest")
+  status_graph.add_edge("ingest", "classifier")
+  status_graph.add_edge("classifier", "status_agent")
+  status_graph.add_edge("status_agent", END)
   try:
-    planning_workflow = planning_graph.compile(checkpointer=memory)
+    status_workflow = status_graph.compile(checkpointer=memory)
   except TypeError:
     # Backwards-compat for older langgraph versions
-    planning_workflow = planning_graph.compile(checkpoint=memory)
+    status_workflow = status_graph.compile(checkpoint=memory)
 
-  @router.post("/planning")
-  async def planning(payload: PlanningRequest, _claims: dict = Depends(_verify_jwt)):
+  @router.post("/askorder")
+  async def askorder(payload: StatusRequest, _claims: dict = Depends(_verify_jwt)):
     user_input = payload.message.strip() if payload.message else ""
     assistant_type = payload.assistant_type
     if not user_input:
@@ -256,13 +216,13 @@ def create_planning_router(
     config = {"configurable": {"thread_id": f"planning:{thread_id}:{assistant_type or 'auto'}"}}
 
     try:
-      # assistant_type is manager or worker or None (auto)
-      if hasattr(planning_workflow, "ainvoke"):
-        result = await planning_workflow.ainvoke({"input": user_input, "assistant_type": assistant_type}, config=config)
+      if hasattr(status_workflow, "ainvoke"):
+        result = await status_workflow.ainvoke({"input": user_input, "assistant_type": assistant_type}, config=config)
       else:
-        result = planning_workflow.invoke({"input": user_input, "assistant_type": assistant_type}, config=config)
+        result = status_workflow.invoke({"input": user_input, "assistant_type": assistant_type}, config=config)
       return {"assistant_response": result.get("response", "")}
     except Exception as exc:
+      print(f"Error {str(exc)}")
       raise HTTPException(status_code=500, detail=str(exc))
 
   return router
