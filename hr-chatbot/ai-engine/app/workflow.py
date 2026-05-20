@@ -246,7 +246,7 @@ def create_hr_router(
         result = hr_workflow.invoke({"input": user_input, "assistant_type": assistant_type}, config=config)
       return {"assistant_response": result.get("response", "")}
     except Exception as exc:
-      print(str(exc))
+      print(f"Error: {str(exc)}")
       raise HTTPException(status_code=500, detail=str(exc))
 
   return router
