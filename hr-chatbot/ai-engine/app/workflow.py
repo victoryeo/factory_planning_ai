@@ -176,12 +176,12 @@ def create_hr_router(
       relevant_docs = store.similarity_search(user_text, k=max(1, k))
 
     # Use different formatting for logs vs prompt to avoid "gaps" caused by aggressive truncation.
-    try:
-      log_chars = int((os.getenv("HR_RETRIEVED_DOC_LOG_CHARS", "2000") or "2000").strip())
-    except Exception:
-      log_chars = 2000
-    formatted_docs_for_log = _format_documents(relevant_docs, max_chars_per_doc=log_chars, include_metadata=True)
-    print("Retrieved documents for employee agent:\n", formatted_docs_for_log)
+    #try:
+    #  log_chars = int((os.getenv("HR_RETRIEVED_DOC_LOG_CHARS", "2000") or "2000").strip())
+    #except Exception:
+    #  log_chars = 2000
+    #formatted_docs_for_log = _format_documents(relevant_docs, max_chars_per_doc=log_chars, include_metadata=True)
+    #print("Retrieved documents for employee agent:\n", formatted_docs_for_log)
 
     try:
       prompt_chars = int((os.getenv("HR_RETRIEVED_DOC_PROMPT_CHARS", "4000") or "4000").strip())
