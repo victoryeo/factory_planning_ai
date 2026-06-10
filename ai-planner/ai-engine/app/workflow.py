@@ -137,15 +137,25 @@ def create_planning_router(
     if any(keyword in user_text_lower for keyword in bom_keywords):
         endpoint = "json/2/mrp.bom/search_read"
         query = "mrp.bom"
+        request_body = {"query": query}
     elif any(keyword in user_text_lower for keyword in manufacturing_keywords):
         endpoint = "json/2/mrp.production/search_read"
         query = "mrp.production"
+        request_body = {"query": query}
     elif any(keyword in user_text_lower for keyword in status_keywords):
         endpoint = "json/2/mrp.workorder/search_read"
         query = "mrp.workorder"
+        request_body = {
+            "query": query,
+            "domain": [],
+            "fields": ["id", "display_name", "state", "workcenter_id", "production_id"],
+            "limit": 20,
+            "order": "id desc",
+        }
     else:
         endpoint = None
         query = None
+        request_body = None
 
     # Make tool call if needed
     if endpoint:
@@ -156,7 +166,7 @@ def create_planning_router(
         
         result = await session.call_tool(
             "call_odoo_api",
-            {"endpoint": endpoint, "data": {"query": query}}
+            {"endpoint": endpoint, "data": request_body}
         )
         
         # Extract response

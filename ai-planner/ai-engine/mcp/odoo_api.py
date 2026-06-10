@@ -39,17 +39,10 @@ def search_mrp_productions(
     
     # Build request payload
     payload = {
-        "domain": [
-            [
-                "display_name",
-                "ilike",
-                "a%"
-            ]
-        ],
-        "fields": [
-            "display_name"
-        ],
-        "limit": limit       
+        "domain": domain,
+        "fields": fields,
+        "limit": limit,
+        "offset": offset,
     }
     
     # Add order if provided
@@ -127,17 +120,10 @@ def generic_call(
     
     # Build request payload
     payload = {
-        "domain": [
-            [
-                "display_name",
-                "ilike",
-                "a%"
-            ]
-        ],
-        "fields": [
-            "display_name"
-        ],
-        "limit": limit       
+        "domain": domain,
+        "fields": fields,
+        "limit": limit,
+        "offset": offset,
     }
     
     # Add order if provided

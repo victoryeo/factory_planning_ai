@@ -55,10 +55,9 @@ def call_odoo_mrp_production(endpoint: str, data: dict[str, Any] | None = None) 
         query = None
 
     query_str = str(query).strip() if query is not None else ""
-    if query_str:
-        domain = [["display_name", "ilike", query_str]]
-    else:
-        domain = []
+
+    domain_in = safe_data.get("domain")
+    domain = domain_in if isinstance(domain_in, list) else []
 
     try:
         fields_in = safe_data.get("fields")
@@ -76,6 +75,18 @@ def call_odoo_mrp_production(endpoint: str, data: dict[str, Any] | None = None) 
         limit = 20
         
     limit = max(1, min(limit, 200))
+
+    try:
+        offset_in = safe_data.get("offset", 0)
+        offset = int(offset_in)
+    except Exception:
+        print("Warning: 'offset' parameter is missing or invalid in data", file=sys.stderr)
+        offset = 0
+
+    offset = max(0, offset)
+
+    order_in = safe_data.get("order")
+    order = order_in if isinstance(order_in, str) and order_in.strip() else None
     
     try:
         result = search_mrp_productions(
@@ -83,7 +94,9 @@ def call_odoo_mrp_production(endpoint: str, data: dict[str, Any] | None = None) 
             api_key=api_key,
             domain=domain,
             fields=fields,
-            limit=limit
+            limit=limit,
+            offset=offset,
+            order=order
         )
         
         # Handle both dictionary and list responses
@@ -132,10 +145,9 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
         query = None
 
     query_str = str(query).strip() if query is not None else ""
-    if query_str:
-        domain = [["display_name", "ilike", query_str]]
-    else:
-        domain = []
+
+    domain_in = safe_data.get("domain")
+    domain = domain_in if isinstance(domain_in, list) else []
 
     try:
         fields_in = safe_data.get("fields")
@@ -153,6 +165,18 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
         limit = 20
         
     limit = max(1, min(limit, 200))
+
+    try:
+        offset_in = safe_data.get("offset", 0)
+        offset = int(offset_in)
+    except Exception:
+        print("Warning: 'offset' parameter is missing or invalid in data", file=sys.stderr)
+        offset = 0
+
+    offset = max(0, offset)
+
+    order_in = safe_data.get("order")
+    order = order_in if isinstance(order_in, str) and order_in.strip() else None
     
     try:
         result = generic_call(
@@ -161,7 +185,9 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
             api_key=api_key,
             domain=domain,
             fields=fields,
-            limit=limit
+            limit=limit,
+            offset=offset,
+            order=order
         )
         
         # Handle both dictionary and list responses
