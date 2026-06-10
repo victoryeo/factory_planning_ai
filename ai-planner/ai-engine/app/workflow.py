@@ -131,6 +131,7 @@ def create_planning_router(
     # check for keywords to decide if we need to call Odoo API tool call
     bom_keywords = {"bom", "bill of materials", "mrp", "production order", "boM"}
     manufacturing_keywords = {"manufacturing", "production", "batch", "manufacturing order", "mo"}
+    status_keywords = {"status", "inventory", "stock", "ingredient", "raw material", "expiry", "expiration"}
     user_text_lower = user_text.lower()
     # Determine which endpoint to call
     if any(keyword in user_text_lower for keyword in bom_keywords):
@@ -139,6 +140,9 @@ def create_planning_router(
     elif any(keyword in user_text_lower for keyword in manufacturing_keywords):
         endpoint = "json/2/mrp.production/search_read"
         query = "mrp.production"
+    elif any(keyword in user_text_lower for keyword in status_keywords):
+        endpoint = "json/2/mrp.workorder/search_read"
+        query = "mrp.workorder"
     else:
         endpoint = None
         query = None
@@ -163,6 +167,8 @@ def create_planning_router(
           tool_context = f"\n\nCurrent BOM List:\n{json.dumps(reply_text, indent=2)}\n"
         elif query in "json/2/mrp.production/search_read":
           tool_context = f"\n\nCurrent Production Orders:\n{json.dumps(reply_text, indent=2)}\n"
+        elif query in "json/2/mrp.workorder/search_read":
+          tool_context = f"\n\nCurrent Work Orders:\n{json.dumps(reply_text, indent=2)}\n"
 
     if knowledge_store is not None:
       relevant_docs = knowledge_store.similarity_search(user_text, k=3)
