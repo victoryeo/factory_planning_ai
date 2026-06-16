@@ -24,11 +24,22 @@ from .knowledge import knowledge_store_has_pdf_filename, purge_knowledge_store_p
 
 load_dotenv()
 
+cors_allow_origins = [
+  origin.strip()
+  for origin in os.getenv("CORS_ALLOW_ORIGINS", "").split(",")
+  if origin.strip()
+] or [
+  "http://localhost:3001",
+  "http://127.0.0.1:3001",
+  "https://localhost:3001",
+  "https://127.0.0.1:3001",
+]
+
 app = FastAPI(title="AI Engine Service")
 app.add_middleware(
   CORSMiddleware,
-  allow_origins=["*"],
-  allow_credentials=False,
+  allow_origins=cors_allow_origins,
+  allow_credentials=True,
   allow_methods=["*"],
   allow_headers=["*"],
 )
