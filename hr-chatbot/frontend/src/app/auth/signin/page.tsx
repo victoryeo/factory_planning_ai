@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { handleSignIn } from '../../actions/auth'
 import { useAuth } from '../../contexts/AuthContext';
+import { API_BASE_URL } from '../../../services/api/client'
 
 export default function SignIn() {
   const [email, setEmail] = useState('')
@@ -40,7 +41,7 @@ export default function SignIn() {
     });
     // call backend to get token
     
-    const response2 = await fetch('http://localhost:8000/token/', {
+    const response2 = await fetch(`${API_BASE_URL}/token/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',

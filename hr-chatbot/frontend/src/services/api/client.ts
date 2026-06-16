@@ -1,5 +1,6 @@
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8001";
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  `http://localhost:${process.env.PORT_NO || 8001}`;
 
 interface ApiResponse<T> {
   data?: T;
@@ -41,5 +42,5 @@ async function apiRequest<T>(
   }
 }
 
-export { apiRequest };
+export { API_BASE_URL, apiRequest };
 export type { ApiResponse };

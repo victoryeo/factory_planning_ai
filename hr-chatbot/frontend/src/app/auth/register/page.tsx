@@ -2,6 +2,7 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { API_BASE_URL } from '../../../services/api/client'
 
 export default function SignUp() {
   const router = useRouter()
@@ -34,7 +35,7 @@ export default function SignUp() {
 
     try {
       // Register in Django backend first (source of truth).
-      const response2 = await fetch('http://localhost:8000/register/', {
+      const response2 = await fetch(`${API_BASE_URL}/register/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
