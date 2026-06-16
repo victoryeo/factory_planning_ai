@@ -43,6 +43,7 @@ openai_client = OpenAI()
 qwen_client = OpenAI(
   api_key=dashscope_api_key,
   base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+  #base_url="http://tehki-sensoft-gb10.tail324b0e.ts.net:8000/v1"
 )
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
