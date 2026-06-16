@@ -39,7 +39,7 @@ qwen_model = os.getenv("QWEN_MODEL", "qwen-flash")
 dashscope_api_key = os.getenv("DASHSCOPE_API_KEY", "")
 db_connection_string = os.getenv("SUPABASE_DB_URL", "")
 
-openai_client = OpenAI()
+#openai_client = OpenAI()
 qwen_client = OpenAI(
   api_key=dashscope_api_key,
   base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
