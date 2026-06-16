@@ -7,7 +7,7 @@
 3. Set `OPENAI_API_KEY` and (optionally) `OPENAI_MODEL` if you want the OpenAI endpoint.
 4. (Optional) Set `ODOO_BASE_URL` and `ODOO_API_KEY` if you want the `call_odoo_api` tool to hit Odoo.
 5. Install dependencies: `pip install -r requirements.txt`
-6. Run: `uvicorn app.main:app --reload --port 8000`
+6. Run: `uvicorn app.main:app --reload --port 8001`
 
 ## Endpoints
 
