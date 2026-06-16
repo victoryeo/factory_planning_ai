@@ -15,3 +15,5 @@ psycopg2-binary==2.9.9
 langchain_postgres==0.0.15
 langchain-huggingface
 pypdf>=4.0.0
+bson>=0.5.10
+
