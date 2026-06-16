@@ -22,7 +22,7 @@ const providers: Provider[] = [
 
       const backendUrl =
         process.env.BACKEND_URL ||
-        `http://localhost:${process.env.PORT_NO || 8001}`;
+        `http://localhost:${process.env.BACKEND_PORT_NO || 8001}`;
       const reqBody = new URLSearchParams({
         email,
         password,

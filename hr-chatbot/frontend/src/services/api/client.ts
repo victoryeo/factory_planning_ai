@@ -1,6 +1,6 @@
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ||
-  `http://localhost:${process.env.PORT_NO || 8001}`;
+  `http://localhost:${process.env.BACKEND_PORT_NO || 8001}`;
 
 interface ApiResponse<T> {
   data?: T;
