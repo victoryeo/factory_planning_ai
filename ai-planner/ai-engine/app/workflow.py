@@ -147,8 +147,8 @@ def create_planning_router(
         query = "mrp.workorder"
         request_body = {
             "query": query,
-            "domain": [],
-            "fields": ["id", "display_name", "state", "workcenter_id", "production_id"],
+            "domain": ["company_id", "=", 3],  # Example domain filter, adjust as needed
+            "fields": ["id", "display_name", "state", "workorder_ids", "product_id"],
             "limit": 20,
             "order": "id desc",
         }
