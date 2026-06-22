@@ -284,6 +284,7 @@ def create_hr_router(
       raise HTTPException(status_code=500, detail="Missing DASHSCOPE_API_KEY")
 
     thread_id = (payload.thread_id or payload.user_id or "conversation-1").strip()
+    print(f"Received askhr request: thread_id={thread_id}, assistant_type={assistant_type}, message={user_input[:100]}...")
     config = {"configurable": {"thread_id": f"hr:{thread_id}:{assistant_type or 'auto'}"}}
 
     try:
