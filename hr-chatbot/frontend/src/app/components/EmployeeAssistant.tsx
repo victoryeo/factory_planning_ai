@@ -163,10 +163,13 @@ export default function EmployeeAssistant({ onBack }: AssistantProps) {
     setAssistantMessages(null)
 
     try {
+      const userInfo = JSON.parse(localStorage.getItem('user_info') || '{}');
+      let user_id = userInfo.id || 'test_user'; // Use the actual user ID if available
       // Call the API to get assistant's response
       const response = await chatWithAssistant({
         message: inputValue,
         assistant_type: 'employee',
+        user_id: user_id,
       });
 
       const assistantMessage: Message = {

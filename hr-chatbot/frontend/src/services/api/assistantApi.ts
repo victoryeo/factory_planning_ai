@@ -12,6 +12,7 @@ export interface ChatRequest {
   message: string;
   conversation_id?: string;
   assistant_type: "admin" | "employee";
+  user_id: string;
 }
 
 export interface ChatResponse {
@@ -111,7 +112,7 @@ export const chatWithAssistant = async (
     body: JSON.stringify({
       assistant_type: data.assistant_type,
       message: data.message,
-      user_id: "test_user", // You might want to get this from auth context
+      user_id: data.user_id,
     }),
   });
 
