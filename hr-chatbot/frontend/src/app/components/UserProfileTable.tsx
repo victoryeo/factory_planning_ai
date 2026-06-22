@@ -12,6 +12,7 @@ export default function UserProfileTable({ userInfo, onLogout }: UserProfileTabl
         <tbody>
           <tr>  
             <th className="px-3 py-1 text-xs font-semibold text-gray-600">Name</th>
+            <th className="px-3 py-1 text-xs font-semibold text-gray-600">Id</th>
             <th className="px-3 py-1 text-xs font-semibold text-gray-600">Avatar</th>
             <th className="px-3 py-1 text-xs font-semibold text-gray-600">Action</th>
           </tr>
@@ -21,6 +22,11 @@ export default function UserProfileTable({ userInfo, onLogout }: UserProfileTabl
                   {userInfo.name || 'User'}
               </div>
             </td>
+            <td className="px-3 py-1 text-xs font-medium text-gray-700 bg-gray-100 rounded-tl-lg">
+              <div className="font-medium text-gray-900 leading-4">
+                  {userInfo.id || 'NA'}
+              </div>
+            </td>            
             <td className="px-3 py-1">
               <div className="flex items-center gap-2 font-medium text-gray-900">
                 {userInfo.picture ? (

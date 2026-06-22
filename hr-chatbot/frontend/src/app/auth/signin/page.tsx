@@ -60,6 +60,7 @@ export default function SignIn() {
         name: backendUser.name || '',
         email: backendUser.email || email,
         picture: backendUser.picture || null,
+        id: backendUser.id || null,
       };
       setUserInfo(userInfo);
       localStorage.setItem('user_info', JSON.stringify(userInfo));
