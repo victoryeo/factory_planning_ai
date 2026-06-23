@@ -1,5 +1,6 @@
 import os
 import json
+import re
 from typing import Literal, List
 
 from fastapi import APIRouter, HTTPException, FastAPI
@@ -161,6 +162,10 @@ def create_hr_router(
     if not items:
       return ""
     return "\n\nSources:\n" + "\n".join(items)
+
+  def _strip_model_sources(reply: str) -> str:
+    """Remove model-generated source blocks; backend citations are appended separately."""
+    return re.sub(r"\n{1,}\s*Sources:\s*(?:\n\s*[-*].*)+\s*$", "", reply.strip(), flags=re.IGNORECASE)
     
   async def _hr_employee_agent(state: HRState) -> dict:
     user_text = _latest_user_text(state)
@@ -215,7 +220,7 @@ def create_hr_router(
       ],
     )
     reply = completion.choices[0].message.content or ""
-    reply = reply.strip()
+    reply = _strip_model_sources(reply)
 
     citations = _format_source_citations(relevant_docs)
     if citations:
