@@ -1,6 +1,6 @@
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ||
-  `http://${process.env.BACKEND_HOST || "localhost"}:${process.env.BACKEND_PORT_NO || 8001}`;
+  "/backend";
 
 interface ApiResponse<T> {
   data?: T;
@@ -18,6 +18,7 @@ async function apiRequest<T>(
   };
 
   try {
+    console.log("Making API request to", `${API_BASE_URL}${endpoint}`);
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
       headers,

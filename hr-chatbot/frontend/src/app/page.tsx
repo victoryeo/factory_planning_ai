@@ -6,6 +6,7 @@ import AdminAssistant from './components/AdminAssistant';
 import EmployeeAssistant from './components/EmployeeAssistant';
 import { useSession, signOut } from 'next-auth/react';
 import { useAuth } from './contexts/AuthContext';
+import { API_BASE_URL } from '../services/api/client';
 
 type AssistantType = 'admin' | 'employee' | null;
 
@@ -152,7 +153,7 @@ export default function Home() {
     try {
       setError(''); // Clear any previous errors
       // Redirect to your FastAPI Google OAuth endpoint
-      window.location.href = `http://${process.env.BACKEND_HOST || "localhost"}:${process.env.BACKEND_PORT_NO || 8001}/auth/google`;
+      window.location.href = `${API_BASE_URL}/auth/google`;
     } catch (error) {
       console.error('Google login error:', error);
       setError('Failed to initiate Google login. Please try again.');

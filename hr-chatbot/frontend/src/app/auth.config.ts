@@ -27,6 +27,7 @@ const providers: Provider[] = [
         email,
         password,
       });
+      console.log("backendUrl", backendUrl);
 
       try {
         const response = await fetch(`${backendUrl}/token/`, {
