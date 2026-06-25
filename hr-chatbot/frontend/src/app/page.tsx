@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import AdminAssistant from './components/AdminAssistant';
 import EmployeeAssistant from './components/EmployeeAssistant';
 import { useSession, signOut } from 'next-auth/react';
@@ -19,7 +19,6 @@ interface Assistant {
 
 export default function Home() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [activeAssistant, setActiveAssistant] = useState<AssistantType>(null);
   const { 
     isLoggedIn, 
