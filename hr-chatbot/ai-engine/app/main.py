@@ -54,6 +54,7 @@ db_connection_string = os.getenv("SUPABASE_DB_URL", "")
 qwen_client = OpenAI(
   api_key=dashscope_api_key,
   base_url="https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+  #base_url="http://127.0.0.1:8000/v1"
   #base_url="http://tehki-sensoft-gb10.tail324b0e.ts.net:8000/v1"
 )
 
