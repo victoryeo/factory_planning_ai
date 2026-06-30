@@ -209,6 +209,7 @@ def create_hr_router(
       "If the content above doesn't contain the answer, state that clearly."
     )
     history_messages = _to_openai_chat_messages(state.get("messages") or [])
+    print(f"Employee agent History messages:\n{history_messages}")
     completion = qwen_client.chat.completions.create(
       model=qwen_model,
       messages=[
