@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Form, UploadFile, File
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from openai import OpenAI
-from .supabase_client import supabase
+from .db_client import get_user_by_email, create_user, user_exists
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 from .workflow import create_hr_router
@@ -48,7 +48,7 @@ app.add_middleware(
 openai_model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
 qwen_model = os.getenv("QWEN_MODEL", "qwen-flash")
 dashscope_api_key = os.getenv("DASHSCOPE_API_KEY", "")
-db_connection_string = os.getenv("SUPABASE_DB_URL", "")
+db_connection_string = os.getenv("DATABASE_URL", "")
 
 #openai_client = OpenAI()
 qwen_client = OpenAI(
@@ -141,7 +141,7 @@ async def _upsert_hr_knowledge_pdf(
   override_filename: str | None = None,
 ) -> dict:
   if not db_connection_string:
-    raise HTTPException(status_code=500, detail="Missing SUPABASE_DB_URL")
+    raise HTTPException(status_code=500, detail="Missing DATABASE_URL")
 
   content_type = (pdf.content_type or "").lower()
   if content_type not in ("application/pdf", "application/octet-stream"):
@@ -382,7 +382,7 @@ async def _delete_hr_knowledge_pdf(
   user_id: str | None = None,
 ) -> dict:
   if not db_connection_string:
-    raise HTTPException(status_code=500, detail="Missing SUPABASE_DB_URL")
+    raise HTTPException(status_code=500, detail="Missing DATABASE_URL")
 
   store = getattr(app.state, "hr_knowledge_store", None)
   if store is None:
@@ -437,7 +437,7 @@ async def _delete_all_hr_knowledge_pdf(
   user_id: str | None = None,
 ) -> dict:
   if not db_connection_string:
-    raise HTTPException(status_code=500, detail="Missing SUPABASE_DB_URL")
+    raise HTTPException(status_code=500, detail="Missing DATABASE_URL")
 
   store = getattr(app.state, "hr_knowledge_store", None)
   if store is None:
@@ -550,10 +550,10 @@ async def chatbot(payload: ChatRequest):
 @app.post("/register")
 @app.post("/register/")
 async def register(payload: RegisterRequest):
-  if not os.getenv("SUPABASE_URL") or not os.getenv("SUPABASE_ANON_KEY"):
+  if not db_connection_string:
     return JSONResponse(
       status_code=500,
-      content={"error": "Missing Supabase credentials"}
+      content={"error": "Missing DATABASE_URL"}
     )
 
   email = payload.email.strip().lower()
@@ -564,28 +564,14 @@ async def register(payload: RegisterRequest):
     return JSONResponse(status_code=400, content={"error": "Password too short"})
 
   try:
-    existing = supabase.table("users").select("id").eq("email", email).execute()
-    if getattr(existing, "data", None):
+    if user_exists(email):
       return JSONResponse(status_code=400, content={"error": "User already exists"})
-    if getattr(existing, "error", None):
-      return JSONResponse(status_code=400, content={"error": str(existing.error)})
 
     password_hash = pwd_context.hash(payload.password)
-    insert_result = (
-      supabase.table("users")
-      .insert({
-        "email": email,
-        "password_hash": password_hash,
-        "name": name,
-        "picture": payload.picture,
-      })
-      .execute()
-    )
-    if getattr(insert_result, "error", None):
-      return JSONResponse(status_code=400, content={"error": str(insert_result.error)})
+    create_user(email=email, password_hash=password_hash, name=name, picture=payload.picture)
   except Exception as exc:
     message = str(exc)
-    if "already registered" in message.lower() or "user already exists" in message.lower():
+    if "already registered" in message.lower() or "user already exists" in message.lower() or "duplicate" in message.lower():
       return JSONResponse(status_code=400, content={"error": "User already exists"})
     return JSONResponse(status_code=400, content={"error": message})
 
@@ -597,10 +583,10 @@ async def token(
   email: str = Form(...),
   password: str = Form(...)
 ):
-  if not os.getenv("SUPABASE_URL") or not os.getenv("SUPABASE_ANON_KEY"):
+  if not db_connection_string:
     return JSONResponse(
       status_code=500,
-      content={"error": "Missing Supabase credentials"}
+      content={"error": "Missing DATABASE_URL"}
     )
 
   email_clean = email.strip().lower()
@@ -608,21 +594,10 @@ async def token(
     return JSONResponse(status_code=400, content={"error": "Invalid email"})
 
   try:
-    user_result = (
-      supabase.table("users")
-      .select("id,email,password_hash,name,picture")
-      .eq("email", email_clean)
-      .limit(1)
-      .execute()
-    )
-    if getattr(user_result, "error", None):
-      return JSONResponse(status_code=401, content={"error": str(user_result.error)})
+    user = get_user_by_email(email_clean)
   except Exception as exc:
-    message = str(exc)
-    return JSONResponse(status_code=401, content={"error": message})
+    return JSONResponse(status_code=401, content={"error": str(exc)})
 
-  users = getattr(user_result, "data", None) or []
-  user = users[0] if users else None
   if user is None:
     return JSONResponse(status_code=401, content={"error": "Invalid credentials"})
   if not pwd_context.verify(password, user.get("password_hash", "")):

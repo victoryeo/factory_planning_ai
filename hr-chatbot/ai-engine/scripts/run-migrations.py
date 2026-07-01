@@ -10,12 +10,12 @@ def main() -> int:
     load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=True)
 
     migrations_dir = Path(__file__).resolve().parent.parent / "migrations"
-    db_url = os.getenv("SUPABASE_DB_URL") or os.getenv("DATABASE_URL")
+    db_url = os.getenv("DATABASE_URL")
 
-    print("URL:", os.getenv("SUPABASE_DB_URL"))
+    print("URL:", os.getenv("DATABASE_URL"))
 
     if not db_url:
-        print("Missing SUPABASE_DB_URL or DATABASE_URL in environment.", file=sys.stderr)
+        print("Missing DATABASE_URL in environment.", file=sys.stderr)
         return 1
 
     conn = psycopg2.connect(db_url)
