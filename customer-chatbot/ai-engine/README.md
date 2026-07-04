@@ -16,6 +16,15 @@
   curl "http://localhost:8000/toolchat?tool_name=add_numbers&a=5&b=3"
   curl "http://localhost:8000/toolchat?query=rich&tool_name=mock_call_odoo_api"
   curl "http://localhost:8000/toolchat?query=mrp.production&tool_name=call_odoo_api"
+- `POST /askorder`
+  curl -X POST "http://localhost:8000/askorder" \
+   -H "Authorization: Bearer YOUR_ACCESS_TOKEN_HERE" \
+   -H "Content-Type: application/json" \
+   -d '{
+  "assistant_type": "customer",
+  "message": "my order status",
+  "user_id": "test_user"
+  }'
 
 ## Migration
 
