@@ -259,7 +259,8 @@ def create_planning_router(
     planning_workflow = planning_graph.compile(checkpoint=memory)
 
   @router.post("/planning")
-  async def planning(payload: PlanningRequest, _claims: dict = Depends(_verify_jwt)):
+  #async def planning(payload: PlanningRequest, _claims: dict = Depends(_verify_jwt)):
+  async def planning(payload: PlanningRequest):
     user_input = payload.message.strip() if payload.message else ""
     assistant_type = payload.assistant_type
     if not user_input:
