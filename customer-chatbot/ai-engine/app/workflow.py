@@ -203,7 +203,8 @@ def create_status_router(
     status_workflow = status_graph.compile(checkpoint=memory)
 
   @router.post("/askorder")
-  async def askorder(payload: StatusRequest, _claims: dict = Depends(_verify_jwt)):
+  #async def askorder(payload: StatusRequest, _claims: dict = Depends(_verify_jwt)):
+  async def askorder(payload: StatusRequest):
     user_input = payload.message.strip() if payload.message else ""
     assistant_type = payload.assistant_type
     if not user_input:
