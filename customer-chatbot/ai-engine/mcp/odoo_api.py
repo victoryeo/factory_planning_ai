@@ -1,3 +1,4 @@
+import sys
 import requests
 import json
 from typing import List, Dict, Any, Optional
@@ -29,27 +30,25 @@ def search_mrp_productions(
     
     # Construct full URL
     url = f"{base_url.rstrip('/')}/json/2/mrp.production/search_read"
-    print(f"Calling Odoo API at {url} with domain={domain}, fields={fields}, limit={limit}, offset={offset}, order={order}")
+    print(f"Calling Odoo API at {url} with domain={domain}, fields={fields}, limit={limit}, offset={offset}, order={order}", file=sys.stderr)
     
     # Set default values if not provided
     if domain is None:
         domain = []
     if fields is None:
-        fields = ["id", "display_name"]
+        fields = ["id", 
+                  "display_name",
+                  "product_id",
+                  "product_qty",
+                  "product_uom_id",
+                  "state",]
     
     # Build request payload
     payload = {
-        "domain": [
-            [
-                "display_name",
-                "ilike",
-                "a%"
-            ]
-        ],
-        "fields": [
-            "display_name"
-        ],
-        "limit": limit       
+        "domain": domain,
+        "fields": fields,
+        "limit": limit,
+        "offset": offset
     }
     
     # Add order if provided
@@ -76,7 +75,7 @@ def search_mrp_productions(
         
         # Parse the JSON response
         result = response.json()
-        print(f"Odoo API response: {json.dumps(result, indent=2)}")
+        print(f"Odoo API response: {json.dumps(result, indent=2)}", file=sys.stderr)
         
         # Check for JSON-RPC errors
         if "error" in result:
@@ -117,27 +116,26 @@ def generic_call(
     
     # Construct full URL
     url = f"{base_url.rstrip('/')}/json/2/{query}/search_read"
-    print(f"Calling Odoo API at {url} with domain={domain}, fields={fields}, limit={limit}, offset={offset}, order={order}")
+    print(f"Calling Odoo API at {url} with domain={domain}, fields={fields}, limit={limit}, offset={offset}, order={order}", file=sys.stderr)
     
     # Set default values if not provided
     if domain is None:
-        domain = []
-    if fields is None:
-        fields = ["id", "display_name"]
+        domain = [
+            ["company_id", "=", 3]
+        ]
+    if fields is [] or fields is None:
+        fields = [
+            "display_name",
+            "product_id",
+            "product_qty"
+        ]
     
     # Build request payload
     payload = {
-        "domain": [
-            [
-                "display_name",
-                "ilike",
-                "a%"
-            ]
-        ],
-        "fields": [
-            "display_name"
-        ],
-        "limit": limit       
+        "domain": domain,
+        "fields": fields,
+        "limit": limit,
+        "offset": offset
     }
     
     # Add order if provided
@@ -164,7 +162,7 @@ def generic_call(
         
         # Parse the JSON response
         result = response.json()
-        print(f"Odoo API response: {json.dumps(result, indent=2)}")
+        print(f"Odoo API response: {json.dumps(result, indent=2)}", file=sys.stderr)
         
         # Check for JSON-RPC errors
         if "error" in result:

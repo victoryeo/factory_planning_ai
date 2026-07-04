@@ -88,18 +88,18 @@ def call_odoo_mrp_production(endpoint: str, data: dict[str, Any] | None = None) 
         
         # Handle both dictionary and list responses
         if isinstance(result, dict):
-            print(f"Dict response received with keys: {list(result.keys())}")
+            print(f"Dict response received with keys: {list(result.keys())}", file=sys.stderr)
             records = result.get('records', [])
-            print(f"Found {len(records)} records")
+            print(f"Found {len(records)} records", file=sys.stderr)
             for record in records:
-                print(f"Record: {record}")
+                print(f"Record: {record}", file=sys.stderr)
             return {"status": "success", "endpoint": endpoint, "result": result}
         elif isinstance(result, list):
-            print(f"List response received with {len(result)} items")
+            print(f"List response received with {len(result)} items", file=sys.stderr)
             records = result
-            print(f"Found {len(records)} records")
+            print(f"Found {len(records)} records", file=sys.stderr)
             for record in records:
-                print(f"Record: {record}")
+                print(f"Record: {record}", file=sys.stderr)
             return {"status": "success", "endpoint": endpoint, "result": {"records": records}}
         else:
             return {"status": "error", "endpoint": endpoint, "error": f"Unexpected result type: {type(result)}"}
@@ -119,6 +119,7 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
     api_key = os.getenv("ODOO_API_KEY", "").strip()
     print(f"Using Odoo configuration - Base URL: '{base_url}', API Key: {'set' if api_key else 'not set'}", file=sys.stderr)
     if not base_url or not api_key:
+        print("Error: Missing Odoo configuration. Set ODOO_BASE_URL and ODOO_API_KEY.", file=sys.stderr)
         return {
             "status": "error",
             "endpoint": endpoint,
@@ -133,7 +134,7 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
 
     query_str = str(query).strip() if query is not None else ""
     if query_str:
-        domain = [["display_name", "ilike", query_str]]
+        domain = [["company_id", "=", 3]]
     else:
         domain = []
 
@@ -143,7 +144,7 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
         print("Warning: 'fields' parameter is missing or invalid in data", file=sys.stderr)
         fields_in = None
 
-    fields = fields_in if isinstance(fields_in, list) and all(isinstance(f, str) for f in fields_in) else ["id", "display_name"]
+    fields = fields_in if isinstance(fields_in, list) and all(isinstance(f, str) for f in fields_in) else []
 
     try:
         limit_in = safe_data.get("limit", 20)
@@ -155,6 +156,7 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
     limit = max(1, min(limit, 200))
     
     try:
+        print(f"Calling generic_call with query='{query_str}', domain={domain}, fields={fields}, limit={limit}", file=sys.stderr)
         result = generic_call(
             query=query_str,
             base_url=base_url,
@@ -166,18 +168,18 @@ def call_odoo_api(endpoint: str, data: dict[str, Any] | None = None) -> dict[str
         
         # Handle both dictionary and list responses
         if isinstance(result, dict):
-            print(f"Dict response received with keys: {list(result.keys())}")
+            print(f"Dict response received with keys: {list(result.keys())}", file=sys.stderr)
             records = result.get('records', [])
-            print(f"Found {len(records)} records")
+            print(f"Found {len(records)} records", file=sys.stderr)
             for record in records:
-                print(f"Record: {record}")
+                print(f"Record: {record}", file=sys.stderr)
             return {"status": "success", "endpoint": endpoint, "result": result}
         elif isinstance(result, list):
-            print(f"List response received with {len(result)} items")
+            print(f"List response received with {len(result)} items", file=sys.stderr)
             records = result
-            print(f"Found {len(records)} records")
+            print(f"Found {len(records)} records", file=sys.stderr)
             for record in records:
-                print(f"Record: {record}")
+                print(f"Record: {record}", file=sys.stderr)
             return {"status": "success", "endpoint": endpoint, "result": {"records": records}}
         else:
             return {"status": "error", "endpoint": endpoint, "error": f"Unexpected result type: {type(result)}"}
