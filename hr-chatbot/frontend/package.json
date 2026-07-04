@@ -6,10 +6,10 @@
     "node": ">=18.17 <23"
   },
   "scripts": {
-    "dev": "next dev --experimental-https -p 3001",
-    "dev:http": "next dev -p 3001",
+    "dev": "next dev --experimental-https -p 8001",
+    "dev:http": "next dev -p 8001",
     "build": "next build",
-    "start": "next start",
+    "start": "PORT=8001 next start",
     "lint": "next lint"
   },
   "dependencies": {
