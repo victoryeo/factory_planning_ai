@@ -25,12 +25,8 @@ export default function SignIn() {
     setLoading(true)
     setError('')
 
-    // Create a URLSearchParams object to format the data as form-urlencoded
-    const reqBody = new URLSearchParams({
-      login: username,
-      password: password,
-    });
-    // call backend to get token
+    const reqBody = JSON.stringify({ login: username, password: password }); 
+    // call odoo API to get session token
     
     const response2 = await fetch(`https://erp.sensoft.cloud/api/v1/hr/login`, {
       method: 'POST',
@@ -130,7 +126,7 @@ export default function SignIn() {
               onClick={() => router.push('/auth/register')}
               className="text-indigo-600 hover:text-indigo-500 underline bg-transparent border-none cursor-pointer"
             >
-              Don't have an account? Register
+              Don't have an account? Call HR to register.
             </button>
           </div>
         </form>
