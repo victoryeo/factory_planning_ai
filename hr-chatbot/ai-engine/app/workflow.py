@@ -1,9 +1,12 @@
 import os
 import json
 import re
-from typing import Literal, List
+from typing import Any, Literal, List
 
-from fastapi import APIRouter, HTTPException, FastAPI
+from fastapi import APIRouter, HTTPException, FastAPI, Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+import jwt
+from jwt import ExpiredSignatureError, InvalidTokenError
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel
 from langchain.schema import Document
@@ -20,6 +23,27 @@ def create_hr_router(
   fastapi_app: FastAPI | None = None,
 ) -> APIRouter:
   router = APIRouter()
+  bearer_scheme = HTTPBearer(auto_error=False)
+
+  def _verify_jwt(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+  ) -> dict[str, Any]:
+    """Verify Authorization: Bearer <jwt> and return decoded claims."""
+    if credentials is None or not credentials.scheme or credentials.scheme.lower() != "bearer":
+      raise HTTPException(status_code=401, detail="Missing bearer token")
+
+    # to check the JWT signature, we need the secret key from environment variables
+    jwt_secret = os.getenv("JWT_SECRET", "")
+    if not jwt_secret:
+      raise HTTPException(status_code=500, detail="Missing JWT_SECRET")
+
+    token_value = credentials.credentials
+    try:
+      return jwt.decode(token_value, jwt_secret, algorithms=["HS256"])
+    except ExpiredSignatureError:
+      raise HTTPException(status_code=401, detail="Token expired")
+    except InvalidTokenError:
+      raise HTTPException(status_code=401, detail="Invalid token")
 
   def _get_knowledge_store() -> PGVector | None:
     if fastapi_app is not None and hasattr(fastapi_app, "state"):
@@ -280,7 +304,7 @@ def create_hr_router(
     hr_workflow = hr_graph.compile(checkpoint=memory)
 
   @router.post("/askhr")
-  async def ask_hr(payload: HRRequest):
+  async def ask_hr(payload: HRRequest, _claims: dict = Depends(_verify_jwt)):
     user_input = payload.message.strip() if payload.message else ""
     assistant_type = payload.assistant_type
     if not user_input:
