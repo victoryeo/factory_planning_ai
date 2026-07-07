@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { API_BASE_URL } from '../../../services/api/client'
 
 export default function SignIn() {
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -25,26 +25,18 @@ export default function SignIn() {
     setLoading(true)
     setError('')
 
-    const formData = new FormData(e.target)
-    const result = await handleSignIn(formData)
-    console.log(result)
-    if (result?.error) {
-      setError(result.error)
-      setLoading(false)
-      return
-    }
-
     // Create a URLSearchParams object to format the data as form-urlencoded
     const reqBody = new URLSearchParams({
-      email,
+      login: username,
       password: password,
     });
     // call backend to get token
     
-    const response2 = await fetch(`${API_BASE_URL}/token/`, {
+    const response2 = await fetch(`https://erp.sensoft.cloud/api/v1/hr/login`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
+        "Authorization": `Bearer ${process.env.APP_TOKEN}`,
+        'Content-Type': 'application/json',
       },
       body: reqBody
     })
@@ -58,7 +50,7 @@ export default function SignIn() {
       const backendUser = result2?.user || {}
       const userInfo = {
         name: backendUser.name || '',
-        email: backendUser.email || email,
+        email: backendUser.email || username,
         picture: backendUser.picture || null,
         id: backendUser.id || null,
       };
@@ -94,14 +86,14 @@ export default function SignIn() {
           <div className="rounded-md shadow-sm -space-y-px">
             <div>
               <input
-                id="email"
-                name="email"
-                type="email"
+                id="username"
+                name="username"
+                type="username"
                 required
                 className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                placeholder="Email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
               />
             </div>
             <div>
