@@ -625,7 +625,8 @@ def build_hr_knowledge_store(knowledge_collection_name: str, db_connection_strin
       return
     
     print("Loading HR knowledge...")
-    hr_pdf_url_default = "https://odoo.sensoft.cloud/documents/content/FeDIxBcRTZeyaF0vTLVOsQo36?download=0"
+    odoo_url = os.getenv("ODOO_BASE_URL", "https://erp.sensoft.cloud")
+    hr_pdf_url_default = f"{odoo_url}/documents/content/FeDIxBcRTZeyaF0vTLVOsQo36?download=0"
     hr_pdf_url = (os.getenv("HR_KNOWLEDGE_PDF_URL", hr_pdf_url_default) or "").strip()
 
     hr_data_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "HR_ChatBot.pdf"))
