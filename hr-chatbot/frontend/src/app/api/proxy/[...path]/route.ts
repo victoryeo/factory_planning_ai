@@ -27,11 +27,12 @@ async function handler(request: NextRequest, { params }: { params: { path: strin
       signal: controller.signal,
     });
 
-    const responseBody = await response.text();
-    return new Response(responseBody, {
+    return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
-      headers: response.headers,
+      headers: {
+        'Content-Type': response.headers.get('Content-Type') || 'application/json',
+      },
     });
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
