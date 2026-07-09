@@ -103,18 +103,22 @@ export const chatWithAssistant = async (
   const endpoint = "/askhr";
 
   console.log("access_token", localStorage.getItem("access_token"));
-  const response = await apiRequest<any>(endpoint, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-      "Content-Type": "application/json",
+  const response = await apiRequest<any>(
+    endpoint,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        assistant_type: data.assistant_type,
+        message: data.message,
+        user_id: data.user_id,
+      }),
     },
-    body: JSON.stringify({
-      assistant_type: data.assistant_type,
-      message: data.message,
-      user_id: data.user_id,
-    }),
-  });
+    60000,
+  );
 
   if (response.error) {
     throw new Error(response.error);

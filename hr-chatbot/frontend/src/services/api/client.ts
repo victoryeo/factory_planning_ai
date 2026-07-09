@@ -11,17 +11,25 @@ interface ApiResponse<T> {
 async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {},
+  timeoutMs?: number,
 ): Promise<ApiResponse<T>> {
   const headers = {
     "Content-Type": "application/json",
     ...options.headers,
   };
 
+  const controller = new AbortController();
+  const timeoutId =
+    timeoutMs && timeoutMs > 0
+      ? setTimeout(() => controller.abort(), timeoutMs)
+      : undefined;
+
   try {
     console.log("Making API request to", `${API_BASE_URL}${endpoint}`);
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
       headers,
+      signal: timeoutMs ? controller.signal : options.signal,
     });
 
     const data = await response.json().catch(() => ({}));
@@ -35,11 +43,19 @@ async function apiRequest<T>(
 
     return { data, status: response.status };
   } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      return {
+        error: "Request timed out",
+        status: 408,
+      };
+    }
     console.error("API request failed:", error);
     return {
       error: error instanceof Error ? error.message : "Network error occurred",
       status: 500,
     };
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 }
 
