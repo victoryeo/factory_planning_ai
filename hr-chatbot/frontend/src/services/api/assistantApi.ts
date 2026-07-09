@@ -117,7 +117,7 @@ export const chatWithAssistant = async (
         user_id: data.user_id,
       }),
     },
-    60000,
+    60000, // in milliseconds, e.g., 60000 ms = 60 seconds
   );
 
   if (response.error) {
