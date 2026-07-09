@@ -304,7 +304,8 @@ def create_hr_router(
     hr_workflow = hr_graph.compile(checkpoint=memory)
 
   @router.post("/askhr")
-  async def ask_hr(payload: HRRequest, _claims: dict = Depends(_verify_jwt)):
+  #async def ask_hr(payload: HRRequest, _claims: dict = Depends(_verify_jwt)):
+  async def ask_hr(payload: HRRequest):
     user_input = payload.message.strip() if payload.message else ""
     assistant_type = payload.assistant_type
     if not user_input:
