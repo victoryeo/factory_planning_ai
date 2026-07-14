@@ -12,6 +12,16 @@
 ## Endpoints
 
 - `GET /health`
+
+- `POST /register`
+  curl -X POST "http://localhost:7001/register" \
+   --header "Content-Type: application/json" \
+   --data '{"name": "name", "email":"abc@email","password":"mypass"}'
+
+- `POST /token`
+  curl -X POST "http://localhost:7001/token" --header 'application/x-www-form-urlencoded' -d "email=abc@email" \
+   -d "password=mypass"
+
 - `POST /askhr`
   curl -X POST "http://localhost:7001/askhr" \
   -H "Content-Type: application/json" \
