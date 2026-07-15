@@ -43,20 +43,19 @@ export default function SignIn() {
       setIsLoggedIn(true)
       setLoading(false)
 
-      const backendUser = result2?.user || {}
+      const employee = result2?.employee || {}
       const userInfo = {
-        name: backendUser.name || '',
-        email: backendUser.email || username,
-        picture: backendUser.picture || null,
-        id: backendUser.id || null,
+        name: employee.name || '',
+        email: username,
+        picture: null,
+        id: employee.employee_id || null,
       };
       setUserInfo(userInfo);
       localStorage.setItem('user_info', JSON.stringify(userInfo));
 
-      if (result2?.access_token) {
-        // Store the tokens
-        localStorage.setItem('access_token', result2.access_token);
-        localStorage.setItem('token_type', result2.token_type || 'bearer');
+      if (result2?.session_token) {
+        localStorage.setItem('access_token', result2.session_token);
+        localStorage.setItem('token_type', result2.token_header || 'X-Employee-Token');
       }
       router.push('/')
     } else {
