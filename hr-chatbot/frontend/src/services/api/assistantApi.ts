@@ -103,6 +103,11 @@ export const chatWithAssistant = async (
   const endpoint = "/askhr";
 
   console.log("access_token", localStorage.getItem("access_token"));
+  console.log("chatWithAssistant request body", {
+    assistant_type: data.assistant_type,
+    message: data.message,
+    user_id: data.user_id,
+  });
   const response = await apiRequest<any>(endpoint, {
     method: "POST",
     headers: {

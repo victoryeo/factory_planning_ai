@@ -306,6 +306,7 @@ def create_hr_router(
   @router.post("/askhr")
   #async def ask_hr(payload: HRRequest, _claims: dict = Depends(_verify_jwt)):
   async def ask_hr(payload: HRRequest):
+    print("Received askhr request:", payload.dict())
     user_input = payload.message.strip() if payload.message else ""
     assistant_type = payload.assistant_type
     if not user_input:
