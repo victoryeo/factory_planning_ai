@@ -44,6 +44,15 @@ app.add_middleware(
   allow_headers=["*"],
 )
 
+@app.middleware("http")
+async def log_askhr_body(request, call_next):
+  if request.url.path == "/askhr" and request.method == "POST":
+    body = await request.body()
+    print(f"[askhr-debug] Content-Type: {request.headers.get('content-type')}")
+    print(f"[askhr-debug] Body: {body!r}")
+  response = await call_next(request)
+  return response
+
 # Environment variables and clients
 openai_model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
 qwen_model = os.getenv("QWEN_MODEL", "qwen-flash")
