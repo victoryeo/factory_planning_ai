@@ -31,7 +31,7 @@ export default function SignIn() {
     const response2 = await fetch(`https://erp.sensoft.cloud/api/v1/hr/login`, {
       method: 'POST',
       headers: {
-        "Authorization": `Bearer ${process.env.APP_TOKEN}`,
+        "Authorization": `Bearer ${process.env.NEXT_PUBLIC_APP_TOKEN}`,
         'Content-Type': 'application/json',
       },
       body: reqBody
