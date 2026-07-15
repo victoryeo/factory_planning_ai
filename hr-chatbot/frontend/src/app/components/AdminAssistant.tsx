@@ -159,7 +159,7 @@ export default function AdminAssistant({ onBack }: AssistantProps) {
 
     try {
       const userInfo = JSON.parse(localStorage.getItem('user_info') || '{}');
-      const user_id = userInfo.id || 'test_user';
+      const user_id = String(userInfo.id || 'test_user');
 
       // Call the API to get assistant's response
       const response = await chatWithAssistant({

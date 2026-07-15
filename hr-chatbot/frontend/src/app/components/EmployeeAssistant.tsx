@@ -164,7 +164,7 @@ export default function EmployeeAssistant({ onBack }: AssistantProps) {
 
     try {
       const userInfo = JSON.parse(localStorage.getItem('user_info') || '{}');
-      let user_id = userInfo.id || 'test_user'; // Use the actual user ID if available
+      let user_id = String(userInfo.id || 'test_user'); // Use the actual user ID if available
       // Call the API to get assistant's response
       const response = await chatWithAssistant({
         message: inputValue,
