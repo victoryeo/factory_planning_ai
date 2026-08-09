@@ -1,7 +1,7 @@
 # WhatsApp Chatbot — Integration Specification
 
 **System:** Tehki STU — WhatsApp customer enquiry & RFQ chatbot
-**Integrates with:** `sensoft_inbound_chatbot` Odoo 19 module (on the `sensoft_inbound` framework)
+**Integrates with:** `sensoft_inbound_chatbot` v19.0.1.0.0 — Odoo 19 module (on the `sensoft_inbound` framework)
 **Scope:** Integration only (architecture, endpoint mapping, session/token lifecycle, idempotency, error handling). **Conversation/dialog design and message copy are out of scope.**
 **Channel:** Provider-agnostic — written against a generic WhatsApp channel adapter, with notes for Meta Cloud API vs a BSP (Twilio/360dialog/etc.).
 **Version:** 0.1 · 2026-08-08
@@ -115,7 +115,9 @@ The adapter presents a stable interface so the orchestrator is provider-neutral.
 
 ## 6. API contract & call mapping
 
-Base path `/api/v1` on the Odoo host (e.g. `https://erp.sensoft.cloud`). Every request carries `Authorization: Bearer <token>`; POST bodies are `application/json`. Successful calls return the JSON shown below; any error uses the framework reject envelope `{ "status": "error", "code": "<CODE>", "ref": "<value>", "detail": { } }` with the HTTP status mapped in §9. Full machine-readable schemas: the module's `doc/openapi.yaml`.
+Base path `/api/v1` on the Odoo host (e.g. `https://erp.sensoft.cloud`). Every request carries `Authorization: Bearer <token>`; POST bodies are `application/json`. Successful calls return the JSON shown below; any error uses the framework reject envelope `{ "status": "error", "code": "<CODE>", "ref": "<value>", "detail": { } }` with the HTTP status mapped in §9. Full machine-readable schemas: the module's `doc/openapi.yaml`. The `curl` examples use `https://erp.sensoft.cloud` and a placeholder `<token>`.
+
+**The `company` field** (optional on every endpoint) is the Odoo `res.company` **id** that scopes the request — *not* the customer's company (use `guest_contact.company_name` for that). If omitted, the API uses the service user's company; in Tehki's **single-company** database that is the main company (`base.main_company`), whose id is **`1`** on a standard install. You can confirm it in **Settings → Companies** or via `env.ref('base.main_company').id`. Set it explicitly only when running multiple companies. (The framework also accepts an AutoCount company code here.)
 
 | Step | Call | When |
 |---|---|---|
@@ -134,7 +136,7 @@ Resolve the sender's phone to a minimal profile and mint the session `customer_r
 | Field | Type | Req | Notes |
 |---|---|---|---|
 | `phone` | string | yes | Sender number in any format; normalised to E.164 server-side |
-| `company` | string/int | no | Company id or code; defaults to the service user's company |
+| `company` | string/int | no | Odoo `res.company` id (or AutoCount code); defaults to `1` (single-company) — see §6 |
 
 **Output** (`200`)
 
@@ -155,12 +157,11 @@ Store `customer_ref`, `match_status`, and `preferred_language` in the session. `
 
 **Example**
 
-```http
-POST /api/v1/query/customer
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{ "phone": "0123334567" }
+```bash
+curl -X POST "https://erp.sensoft.cloud/api/v1/query/customer" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{ "phone": "0123334567" }'
 ```
 ```json
 {
@@ -190,7 +191,7 @@ Fuzzy product lookup for RFQ. Returns SKU-level identity only — never price, c
 |---|---|---|---|
 | `q` | string | yes | Search text, ≥ 2 chars |
 | `limit` | int | no | 1–10, default 5 |
-| `company` | string | no | Company id or code |
+| `company` | string | no | Odoo `res.company` id (or AutoCount code); defaults to `1` (single-company) — see §6 |
 
 **Output** (`200`) — `{ "results": [ … ] }`, each item:
 
@@ -209,9 +210,12 @@ The orchestrator uses `item_code` as the line id and `min_order_qty` to pre-vali
 
 **Example**
 
-```http
-GET /api/v1/query/product?q=noodle&limit=3
-Authorization: Bearer <token>
+```bash
+curl -G "https://erp.sensoft.cloud/api/v1/query/product" \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "q=noodle" \
+  --data-urlencode "limit=3" \
+  --data-urlencode "company=1"
 ```
 ```json
 {
@@ -243,7 +247,7 @@ A validated customer's own order status. **Validated only** — call only with a
 | `order_ref` | string | no | Filter within the caller's own orders |
 | `open_only` | bool | no | Only incomplete orders (see below) |
 | `limit` | int | no | 1–10, default 5 |
-| `company` | string | no | |
+| `company` | string | no | Odoo `res.company` id; defaults to `1` (single-company) — see §6 |
 
 **Output** (`200`) — `{ "orders": [ … ] }`, each item:
 
@@ -262,12 +266,11 @@ Results are strictly the caller's own orders; an unknown/foreign `order_ref` ret
 
 **Example**
 
-```http
-POST /api/v1/query/order_status
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{ "customer_ref": "v1.gAAAAABm7Xq…", "phone": "+60123334567", "open_only": true }
+```bash
+curl -X POST "https://erp.sensoft.cloud/api/v1/query/order_status" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{ "customer_ref": "v1.gAAAAABm7Xq…", "phone": "+60123334567", "open_only": true }'
 ```
 ```json
 {
@@ -294,8 +297,11 @@ First-contact capture for an unrecognised sender. Call when `/query/customer` re
 
 | Field | Type | Req | Notes |
 |---|---|---|---|
-| `guest_contact` | object | yes | `{ "phone": <req>, "name": <opt> }` |
-| `company` | string | no | |
+| `guest_contact` | object | yes | `{ "phone": <req>, "name": <opt>, "company_name": <opt> }` — the customer's own details (`name`→contact, `company_name`→business name). Distinct from the top-level `company` (Odoo scope). |
+| `subject` | string | no | Short enquiry subject; seeds the lead Notes field (new lead only) |
+| `note` | string | no | Enquiry text; logged to the lead's chatter as an internal note |
+| `escalate` | bool | no | `true` → schedule a follow-up **activity** so a human picks it up |
+| `company` | string | no | Odoo `res.company` id; defaults to `1` (single-company) — see §6 |
 
 **Output** (`200`)
 
@@ -305,18 +311,23 @@ First-contact capture for an unrecognised sender. Call when `/query/customer` re
 | `record_type` | `"lead"` | |
 | `action` | enum | `created` (new) / `found` (existing open guest lead) |
 | `lead_ref` | string | Internal `crm.lead` id |
+| `escalated` | bool | `true` if a follow-up activity was scheduled on this call |
 | `next_step_message` | string\|null | |
 
-Find-or-creates **one** open `crm.lead` per E.164-normalised phone, so repeated calls (and a later RFQ on the guest path) reuse the same lead. The lead phone is stored normalised. Calling this on `not_found` means unfinished enquiries are still captured; skipping it defers lead creation to RFQ submit.
+Find-or-creates **one** open `crm.lead` per E.164-normalised phone, so repeated calls (and a later RFQ on the guest path) reuse the same lead. The enquiry (`subject`/`note`) is recorded on the lead's **chatter** (internal, notification-free `_message_log`), building a conversation trail across contacts; `subject` also seeds the Notes field on a new lead. Set `escalate: true` for enquiries that need human follow-up — it schedules a `mail.activity` "To Do" assigned to the lead's salesperson (else `sensoft_chatbot.followup_user_id`), skipped if the lead already has an open activity. A **guest RFQ** (`/inbound/chatbot_quotation`) always escalates automatically, since a quotation needs a human.
 
 **Example**
 
-```http
-POST /api/v1/inbound/capture_lead
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{ "guest_contact": { "phone": "60162684847", "name": "Siti" } }
+```bash
+curl -X POST "https://erp.sensoft.cloud/api/v1/inbound/capture_lead" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+        "guest_contact": { "phone": "60162684847", "name": "Siti", "company_name": "Kedai Runcit Ah Meng Sdn Bhd" },
+        "subject": "Bulk pricing for export",
+        "note": "Asked about halal cert and MOQ for chilli pan mee to Singapore.",
+        "escalate": true
+      }'
 ```
 ```json
 {
@@ -324,6 +335,7 @@ Content-Type: application/json
   "record_type": "lead",
   "action": "created",
   "lead_ref": "138",
+  "escalated": true,
   "next_step_message": "Thanks for reaching out! How can we help you today?"
 }
 ```
@@ -338,9 +350,9 @@ Create the draft. **Hybrid:** a `customer_ref` yields a draft `sale.order`; a `g
 |---|---|---|---|
 | `idempotency_key` | string | yes | Stable per submission; stored as `x_autocount_docno = "WA:<key>"` (known-customer path) |
 | `customer_ref` | string | one-of | Known customer → draft `sale.order` |
-| `guest_contact` | object | one-of | `{ "phone": <req>, "name": <opt> }` → `crm.lead` |
+| `guest_contact` | object | one-of | `{ "phone": <req>, "name": <opt>, "company_name": <opt> }` → `crm.lead` (name→contact, company_name→business name) |
 | `requested_delivery_date` | date | no | Written to native `commitment_date` (non-binding while draft) |
-| `company` | string | no | |
+| `company` | string | no | Odoo `res.company` id; defaults to `1` (single-company) — see §6 |
 | `lines` | array | yes | 1–50 × `{ "item_code": <req>, "quantity": <req>, "note": <opt> }` |
 
 **Output** (`201`/`200`)
@@ -359,17 +371,16 @@ Create the draft. **Hybrid:** a `customer_ref` yields a draft `sale.order`; a `g
 
 **Example** — known customer
 
-```http
-POST /api/v1/inbound/chatbot_quotation
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-  "idempotency_key": "5f3c9e2a-…",
-  "customer_ref": "v1.gAAAAABm7Xq…",
-  "requested_delivery_date": "2026-08-20",
-  "lines": [ { "item_code": "FG-NOODLE-01", "quantity": 100, "note": "urgent" } ]
-}
+```bash
+curl -X POST "https://erp.sensoft.cloud/api/v1/inbound/chatbot_quotation" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+        "idempotency_key": "5f3c9e2a-…",
+        "customer_ref": "v1.gAAAAABm7Xq…",
+        "requested_delivery_date": "2026-08-20",
+        "lines": [ { "item_code": "FG-NOODLE-01", "quantity": 100, "note": "urgent" } ]
+      }'
 ```
 ```json
 {
@@ -387,17 +398,16 @@ Content-Type: application/json
 
 **Example** — guest (creates or updates the phone-keyed lead)
 
-```http
-POST /api/v1/inbound/chatbot_quotation
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-  "idempotency_key": "9a1b7c4d-…",
-  "guest_contact": { "phone": "60162684847", "name": "Siti" },
-  "requested_delivery_date": "2026-08-22",
-  "lines": [ { "item_code": "FG-NOODLE-01", "quantity": 80 } ]
-}
+```bash
+curl -X POST "https://erp.sensoft.cloud/api/v1/inbound/chatbot_quotation" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+        "idempotency_key": "9a1b7c4d-…",
+        "guest_contact": { "phone": "60162684847", "name": "Siti", "company_name": "Kedai Runcit Ah Meng Sdn Bhd" },
+        "requested_delivery_date": "2026-08-22",
+        "lines": [ { "item_code": "FG-NOODLE-01", "quantity": 80 } ]
+      }'
 ```
 ```json
 {
