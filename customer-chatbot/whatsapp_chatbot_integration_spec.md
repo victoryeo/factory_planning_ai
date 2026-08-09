@@ -115,38 +115,304 @@ The adapter presents a stable interface so the orchestrator is provider-neutral.
 
 ## 6. API contract & call mapping
 
-Base path `/api/v1`. All calls send `Authorization: Bearer <token>`. Full schemas: the module's `doc/openapi.yaml`.
+Base path `/api/v1` on the Odoo host (e.g. `https://erp.sensoft.cloud`). Every request carries `Authorization: Bearer <token>`; POST bodies are `application/json`. Successful calls return the JSON shown below; any error uses the framework reject envelope `{ "status": "error", "code": "<CODE>", "ref": "<value>", "detail": { } }` with the HTTP status mapped in §9. Full machine-readable schemas: the module's `doc/openapi.yaml`.
 
 | Step | Call | When |
 |---|---|---|
 | Recognise | `POST /api/v1/query/customer` | First inbound / token refresh |
 | Look up | `GET /api/v1/query/product?q=&limit=&company=` | Customer references a product |
+| Order status | `POST /api/v1/query/order_status` | Validated customer asks about their order(s) |
+| Capture lead | `POST /api/v1/inbound/capture_lead` | First contact from an unrecognised sender (`not_found`) |
 | Submit | `POST /api/v1/inbound/chatbot_quotation` | Customer confirms the RFQ |
 
-**6.1 Recognise** — body `{ "phone": "+60…", "company": <opt> }` →
-`{ match_status, customer_ref, display_name, customer_type, is_registered, preferred_language, default_currency, account_active, has_price_list, routing_hint }`.
-Store `customer_ref`, `match_status`, and `preferred_language` (for localisation) in the session. `not_found` is normal → proceed on the guest path.
+### 6.1 Recognise customer — `POST /api/v1/query/customer`
 
-**6.2 Look up** — `q` (≥2 chars), optional `limit` (≤10), optional `company` →
-`{ results: [ { item_code, product_name, short_description, uom, min_order_qty, is_quotable, availability_state, image_url } ] }`.
-The orchestrator uses `item_code` as the line identifier and `min_order_qty` to pre-validate quantities before submission. No price is returned by design.
+Resolve the sender's phone to a minimal profile and mint the session `customer_ref`. Called on first inbound and on token refresh.
 
-**6.3 Submit** — body:
+**Input** (JSON body)
 
+| Field | Type | Req | Notes |
+|---|---|---|---|
+| `phone` | string | yes | Sender number in any format; normalised to E.164 server-side |
+| `company` | string/int | no | Company id or code; defaults to the service user's company |
+
+**Output** (`200`)
+
+| Field | Type | Notes |
+|---|---|---|
+| `match_status` | enum | `matched` / `not_found` / `multiple_match` |
+| `customer_ref` | string\|null | Opaque 24h token; present only when `matched` |
+| `display_name` | string\|null | Greeting-safe name |
+| `customer_type` | enum\|null | `b2b` / `b2c` |
+| `is_registered` | bool\|null | |
+| `preferred_language` | string\|null | e.g. `ms_MY` |
+| `default_currency` | string\|null | e.g. `MYR` |
+| `account_active` | bool\|null | |
+| `has_price_list` | bool\|null | Signals a custom price list exists; prices themselves are never returned |
+| `routing_hint` | string\|null | Sales-team code when available |
+
+Store `customer_ref`, `match_status`, and `preferred_language` in the session. `not_found` is normal → proceed on the guest path.
+
+**Example**
+
+```http
+POST /api/v1/query/customer
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "phone": "0123334567" }
+```
 ```json
 {
-  "company": 1,
-  "idempotency_key": "<uuid, stable per submission>",
-  "customer_ref": "v1.gAAAA…",           // known customer, OR
-  "guest_contact": { "phone": "+60…", "name": "Ah Meng" },
+  "match_status": "matched",
+  "customer_ref": "v1.gAAAAABm7Xq…",
+  "display_name": "Kedai Runcit Ah Meng",
+  "customer_type": "b2b",
+  "is_registered": true,
+  "preferred_language": "ms_MY",
+  "default_currency": "MYR",
+  "account_active": true,
+  "has_price_list": true,
+  "routing_hint": null
+}
+```
+An unmatched number returns simply `{ "match_status": "not_found" }`.
+
+The module normalises the inbound number to **E.164** before matching (region from `sensoft_chatbot.default_region` or the company country) and matches against `phone`/`phone_sanitized`. Passing the number as received from the webhook is fine. If customer records aren't stored consistently, populate `phone_sanitized` (install `phonenumbers`) for reliable matches.
+
+### 6.2 Product search — `GET /api/v1/query/product`
+
+Fuzzy product lookup for RFQ. Returns SKU-level identity only — never price, cost or exact stock.
+
+**Input** (query string)
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `q` | string | yes | Search text, ≥ 2 chars |
+| `limit` | int | no | 1–10, default 5 |
+| `company` | string | no | Company id or code |
+
+**Output** (`200`) — `{ "results": [ … ] }`, each item:
+
+| Field | Type | Notes |
+|---|---|---|
+| `item_code` | string | SKU — the RFQ line identifier |
+| `product_name` | string | |
+| `short_description` | string\|null | |
+| `uom` | string | Base unit of measure |
+| `min_order_qty` | number | Sales MOQ; `0` = no minimum |
+| `is_quotable` | bool | |
+| `availability_state` | enum\|null | `available` / `lead_time` / `unavailable` / null (null when `stock` absent) |
+| `image_url` | string\|null | |
+
+The orchestrator uses `item_code` as the line id and `min_order_qty` to pre-validate quantities before submission.
+
+**Example**
+
+```http
+GET /api/v1/query/product?q=noodle&limit=3
+Authorization: Bearer <token>
+```
+```json
+{
+  "results": [
+    {
+      "item_code": "FG-NOODLE-01",
+      "product_name": "Chilli Pan Mee 100g",
+      "short_description": "Spicy dry noodle, 100g pack",
+      "uom": "Units",
+      "min_order_qty": 50,
+      "is_quotable": true,
+      "availability_state": "available",
+      "image_url": "https://erp.sensoft.cloud/web/image/product.template/42/image_512"
+    }
+  ]
+}
+```
+
+### 6.2a Order status — `POST /api/v1/query/order_status`
+
+A validated customer's own order status. **Validated only** — call only with a live `customer_ref` (`match_status = matched`); guests are routed to human follow-up.
+
+**Input** (JSON body)
+
+| Field | Type | Req | Notes |
+|---|---|---|---|
+| `customer_ref` | string | yes | Validated token; partner taken from it, never from a client id |
+| `phone` | string | no | If present, enforces the token↔sender binding |
+| `order_ref` | string | no | Filter within the caller's own orders |
+| `open_only` | bool | no | Only incomplete orders (see below) |
+| `limit` | int | no | 1–10, default 5 |
+| `company` | string | no | |
+
+**Output** (`200`) — `{ "orders": [ … ] }`, each item:
+
+| Field | Type | Notes |
+|---|---|---|
+| `order_ref` | string | e.g. `S00042` |
+| `status` | enum | `quotation` / `confirmed` / `cancelled` |
+| `order_date` | date\|null | |
+| `requested_delivery_date` | date\|null | Native `commitment_date` |
+| `delivery_status` | enum\|null | `pending` / `partial` / `full` / null (null when `sale_stock` absent) |
+| `amount_total` | number\|null | The customer's own order total |
+| `currency` | string\|null | |
+| `line_count` | int\|null | |
+
+Results are strictly the caller's own orders; an unknown/foreign `order_ref` returns an empty list — never an error that reveals existence. Set `open_only: true` for the **"incomplete / open orders"** intent — orders that are not cancelled and not fully delivered (draft/sent quotations plus confirmed-but-undelivered); uses `delivery_status` when `sale_stock` is installed, else falls back to "not cancelled".
+
+**Example**
+
+```http
+POST /api/v1/query/order_status
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "customer_ref": "v1.gAAAAABm7Xq…", "phone": "+60123334567", "open_only": true }
+```
+```json
+{
+  "orders": [
+    {
+      "order_ref": "S00042",
+      "status": "confirmed",
+      "order_date": "2026-08-05",
+      "requested_delivery_date": "2026-08-20",
+      "delivery_status": "pending",
+      "amount_total": 1250.00,
+      "currency": "MYR",
+      "line_count": 3
+    }
+  ]
+}
+```
+
+### 6.2b Capture lead — `POST /api/v1/inbound/capture_lead`
+
+First-contact capture for an unrecognised sender. Call when `/query/customer` returns `not_found`, before any RFQ.
+
+**Input** (JSON body)
+
+| Field | Type | Req | Notes |
+|---|---|---|---|
+| `guest_contact` | object | yes | `{ "phone": <req>, "name": <opt> }` |
+| `company` | string | no | |
+
+**Output** (`200`)
+
+| Field | Type | Notes |
+|---|---|---|
+| `status` | `"ok"` | |
+| `record_type` | `"lead"` | |
+| `action` | enum | `created` (new) / `found` (existing open guest lead) |
+| `lead_ref` | string | Internal `crm.lead` id |
+| `next_step_message` | string\|null | |
+
+Find-or-creates **one** open `crm.lead` per E.164-normalised phone, so repeated calls (and a later RFQ on the guest path) reuse the same lead. The lead phone is stored normalised. Calling this on `not_found` means unfinished enquiries are still captured; skipping it defers lead creation to RFQ submit.
+
+**Example**
+
+```http
+POST /api/v1/inbound/capture_lead
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "guest_contact": { "phone": "60162684847", "name": "Siti" } }
+```
+```json
+{
+  "status": "ok",
+  "record_type": "lead",
+  "action": "created",
+  "lead_ref": "138",
+  "next_step_message": "Thanks for reaching out! How can we help you today?"
+}
+```
+
+### 6.3 Submit RFQ — `POST /api/v1/inbound/chatbot_quotation`
+
+Create the draft. **Hybrid:** a `customer_ref` yields a draft `sale.order`; a `guest_contact` yields (or updates) the guest `crm.lead`. Send **exactly one** of the two.
+
+**Input** (JSON body)
+
+| Field | Type | Req | Notes |
+|---|---|---|---|
+| `idempotency_key` | string | yes | Stable per submission; stored as `x_autocount_docno = "WA:<key>"` (known-customer path) |
+| `customer_ref` | string | one-of | Known customer → draft `sale.order` |
+| `guest_contact` | object | one-of | `{ "phone": <req>, "name": <opt> }` → `crm.lead` |
+| `requested_delivery_date` | date | no | Written to native `commitment_date` (non-binding while draft) |
+| `company` | string | no | |
+| `lines` | array | yes | 1–50 × `{ "item_code": <req>, "quantity": <req>, "note": <opt> }` |
+
+**Output** (`201`/`200`)
+
+| Field | Type | Notes |
+|---|---|---|
+| `status` | `"ok"` | |
+| `record_type` | enum | `quotation` / `lead` |
+| `action` | enum | `created` / `updated` (guest lead reused) / `noop` (idempotent replay) |
+| `quotation_ref` | string\|null | SO ref (e.g. `S00043`); null on the lead branch |
+| `lead_ref` | string\|null | `crm.lead` id; null on the quotation branch |
+| `odoo_order_id` | int\|null | |
+| `line_count` | int | Accepted lines |
+| `rejected_items` | array\|null | `{ item_code, reason }` for dropped lines (see §9.2) |
+| `next_step_message` | string\|null | Surface to the customer |
+
+**Example** — known customer
+
+```http
+POST /api/v1/inbound/chatbot_quotation
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "idempotency_key": "5f3c9e2a-…",
+  "customer_ref": "v1.gAAAAABm7Xq…",
   "requested_delivery_date": "2026-08-20",
   "lines": [ { "item_code": "FG-NOODLE-01", "quantity": 100, "note": "urgent" } ]
 }
 ```
+```json
+{
+  "status": "ok",
+  "record_type": "quotation",
+  "action": "created",
+  "quotation_ref": "S00043",
+  "lead_ref": null,
+  "odoo_order_id": 91,
+  "line_count": 1,
+  "rejected_items": null,
+  "next_step_message": "Thanks! Our team will confirm pricing and delivery shortly."
+}
+```
 
-→ `{ status:"ok", record_type: "quotation"|"lead", action: "created"|"noop", quotation_ref, lead_ref, odoo_order_id, line_count, rejected_items, next_step_message }`.
+**Example** — guest (creates or updates the phone-keyed lead)
 
-Send **exactly one** of `customer_ref` (→ draft `sale.order`) or `guest_contact` (→ `crm.lead`). Surface `next_step_message` to the customer; handle `rejected_items` per §9.2.
+```http
+POST /api/v1/inbound/chatbot_quotation
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "idempotency_key": "9a1b7c4d-…",
+  "guest_contact": { "phone": "60162684847", "name": "Siti" },
+  "requested_delivery_date": "2026-08-22",
+  "lines": [ { "item_code": "FG-NOODLE-01", "quantity": 80 } ]
+}
+```
+```json
+{
+  "status": "ok",
+  "record_type": "lead",
+  "action": "updated",
+  "quotation_ref": null,
+  "lead_ref": "138",
+  "line_count": 1,
+  "rejected_items": null,
+  "next_step_message": "Thanks! Our team will reach out to prepare your quotation."
+}
+```
+
+Surface `next_step_message` to the customer; handle `rejected_items` per §9.2.
 
 ---
 
