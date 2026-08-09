@@ -1,7 +1,7 @@
 # WhatsApp Chatbot — Integration Specification
 
 **System:** Tehki STU — WhatsApp customer enquiry & RFQ chatbot
-**Integrates with:** `sensoft_inbound_chatbot` v19.0.1.0.0 — Odoo 19 module (on the `sensoft_inbound` framework)
+**Integrates with:** `sensoft_inbound_chatbot` v19.0.2.0.0 — Odoo 19 module (on the `sensoft_inbound` framework)
 **Scope:** Integration only (architecture, endpoint mapping, session/token lifecycle, idempotency, error handling). **Conversation/dialog design and message copy are out of scope.**
 **Channel:** Provider-agnostic — written against a generic WhatsApp channel adapter, with notes for Meta Cloud API vs a BSP (Twilio/360dialog/etc.).
 **Version:** 0.1 · 2026-08-08
@@ -142,18 +142,25 @@ Resolve the sender's phone to a minimal profile and mint the session `customer_r
 
 | Field | Type | Notes |
 |---|---|---|
-| `match_status` | enum | `matched` / `not_found` / `multiple_match` |
-| `customer_ref` | string\|null | Opaque 24h token; present only when `matched` |
-| `display_name` | string\|null | Greeting-safe name |
-| `customer_type` | enum\|null | `b2b` / `b2c` |
-| `is_registered` | bool\|null | |
+| `match_status` | enum | `matched` (one account) / `multiple_match` (≥2, ask which) / `not_found` (none) |
+| `accounts` | array | Account profiles for this phone — **always an array**: 1 for matched, ≥2 for multiple_match, empty for not_found |
+
+Each `accounts[]` entry is an **account profile**:
+
+| Field | Type | Notes |
+|---|---|---|
+| `customer_ref` | string | Opaque 24h token for this account |
+| `display_name` | string\|null | Account / company (commercial entity) name |
+| `contact_name` | string\|null | The matched contact person, if any |
+| `customer_type` | enum\|null | `b2b` / `b2c` (from the commercial entity) |
+| `is_registered` | bool\|null | Established customer (`customer_rank > 0`) |
 | `preferred_language` | string\|null | e.g. `ms_MY` |
 | `default_currency` | string\|null | e.g. `MYR` |
 | `account_active` | bool\|null | |
 | `has_price_list` | bool\|null | Signals a custom price list exists; prices themselves are never returned |
 | `routing_hint` | string\|null | Sales-team code when available |
 
-Store `customer_ref`, `match_status`, and `preferred_language` in the session. `not_found` is normal → proceed on the guest path.
+On `matched`, store `accounts[0]`'s `customer_ref` and `preferred_language` in the session. `not_found` (empty `accounts`) is normal → proceed on the guest path.
 
 **Example**
 
@@ -166,20 +173,65 @@ curl -X POST "https://erp.sensoft.cloud/api/v1/query/customer" \
 ```json
 {
   "match_status": "matched",
-  "customer_ref": "v1.gAAAAABm7Xq…",
-  "display_name": "Kedai Runcit Ah Meng",
-  "customer_type": "b2b",
-  "is_registered": true,
-  "preferred_language": "ms_MY",
-  "default_currency": "MYR",
-  "account_active": true,
-  "has_price_list": true,
-  "routing_hint": null
+  "accounts": [
+    {
+      "customer_ref": "v1.gAAAAABm7Xq…",
+      "display_name": "Kedai Runcit Ah Meng Sdn Bhd",
+      "contact_name": "Siti",
+      "customer_type": "b2b",
+      "is_registered": true,
+      "preferred_language": "ms_MY",
+      "default_currency": "MYR",
+      "account_active": true,
+      "has_price_list": true,
+      "routing_hint": null
+    }
+  ]
 }
 ```
-An unmatched number returns simply `{ "match_status": "not_found" }`.
+An unmatched number returns `{ "match_status": "not_found", "accounts": [] }`.
 
 The module normalises the inbound number to **E.164** before matching (region from `sensoft_chatbot.default_region` or the company country) and matches against `phone`/`phone_sanitized`. Passing the number as received from the webhook is fine. If customer records aren't stored consistently, populate `phone_sanitized` (install `phonenumbers`) for reliable matches.
+
+#### Handling `multiple_match` (which company?)
+
+A phone can map to more than one **account**. `accounts` is always an array, and `match_status` tells you how to read it (matches are grouped by the Odoo commercial entity, `commercial_partner_id`):
+
+- **`matched` → `accounts` has one entry.** A company and its own contacts share one commercial entity, so a phone shared between them — or belonging to several contacts of the *same* company — collapses to a single account, and quotations created for it roll up to that company. *This is the common case (multiple contacts of one company).*
+- **`multiple_match` → `accounts` has two or more.** When the phone belongs to contacts under *different* companies (e.g. the same person purchases for two firms), the API can't guess which the request is for, so it returns them all for the chatbot to disambiguate.
+
+Every entry is the same **account profile** (the fields in the §6.1 table), so once the customer picks one it's immediately usable — no follow-up call. For the *choice itself* the chatbot only needs `display_name` (the company name); the rest rides along for use **after** selection (e.g. `preferred_language` to localise, `default_currency` at quotation).
+
+**Chatbot flow:** on `multiple_match`, show the `accounts[]` `display_name`s, ask *"Which company are you enquiring for?"*, then continue using the chosen entry's `customer_ref` exactly as a single `matched` account (for `order_status` and the quotation). No re-verification is needed — the refs are already bound to the sender's phone.
+
+Example `multiple_match` response:
+
+```json
+{
+  "match_status": "multiple_match",
+  "accounts": [
+    {
+      "customer_ref": "v1.gAAA…X", "display_name": "Company X Sdn Bhd", "contact_name": "Ali",
+      "customer_type": "b2b", "is_registered": true, "preferred_language": "en_US",
+      "default_currency": "MYR", "account_active": true, "has_price_list": true, "routing_hint": null
+    },
+    {
+      "customer_ref": "v1.gAAA…Y", "display_name": "Company Y Trading", "contact_name": "Ali",
+      "customer_type": "b2b", "is_registered": false, "preferred_language": "en_US",
+      "default_currency": "MYR", "account_active": true, "has_price_list": false, "routing_hint": null
+    }
+  ]
+}
+```
+
+**Errors** — non-2xx reject envelope `{ status:"error", code, ref }` (see §9). `not_found`/`multiple_match` are **200**, not errors.
+
+| `code` | HTTP | When | Chatbot handling |
+|---|---|---|---|
+| `MISSING_PHONE` | 422 | No `phone` sent | Internal bug — retry; don't surface to the customer |
+| `UNKNOWN_COMPANY` | 422 | `company` given but not found | Config error — alert ops |
+| `TOKEN_KEY_MISSING` | 500 | Token key not configured | System error — apologise, retry later, escalate |
+| `INTERNAL_ERROR` | 500 | Unexpected | System error — apologise, retry later |
 
 ### 6.2 Product search — `GET /api/v1/query/product`
 
@@ -234,6 +286,14 @@ curl -G "https://erp.sensoft.cloud/api/v1/query/product" \
 }
 ```
 
+**Errors** — reject envelope `{ status:"error", code, ref }` (see §9). An empty `results` list is a normal **200**, not an error.
+
+| `code` | HTTP | When | Chatbot handling |
+|---|---|---|---|
+| `BAD_QUERY` | 400 | `q` missing or < 2 chars | Ask the customer for a longer / more specific product name |
+| `UNKNOWN_COMPANY` | 422 | invalid `company` | Config error — alert ops |
+| `INTERNAL_ERROR` | 500 | Unexpected | System error — apologise, retry later |
+
 ### 6.2a Order status — `POST /api/v1/query/order_status`
 
 A validated customer's own order status. **Validated only** — call only with a live `customer_ref` (`match_status = matched`); guests are routed to human follow-up.
@@ -262,7 +322,7 @@ A validated customer's own order status. **Validated only** — call only with a
 | `currency` | string\|null | |
 | `line_count` | int\|null | |
 
-Results are strictly the caller's own orders; an unknown/foreign `order_ref` returns an empty list — never an error that reveals existence. Set `open_only: true` for the **"incomplete / open orders"** intent — orders that are not cancelled and not fully delivered (draft/sent quotations plus confirmed-but-undelivered); uses `delivery_status` when `sale_stock` is installed, else falls back to "not cancelled".
+Results cover the caller's **commercial family** (the company and all its contacts), so the caller sees their company's orders whichever contact placed them — but never another company's. An unknown/foreign `order_ref` returns an empty list — never an error that reveals existence. Set `open_only: true` for the **"incomplete / open orders"** intent — orders that are not cancelled and not fully delivered (draft/sent quotations plus confirmed-but-undelivered); uses `delivery_status` when `sale_stock` is installed, else falls back to "not cancelled".
 
 **Example**
 
@@ -289,6 +349,15 @@ curl -X POST "https://erp.sensoft.cloud/api/v1/query/order_status" \
 }
 ```
 
+**Errors** — reject envelope `{ status:"error", code, ref }` (see §9). An empty `orders` list is a normal **200**.
+
+| `code` | HTTP | When | Chatbot handling |
+|---|---|---|---|
+| `MISSING_CUSTOMER` | 422 | No `customer_ref` (guest) | Not a recognised customer — offer to capture a lead / register |
+| `INVALID_CUSTOMER_REF` | 401 | Token invalid / expired | Session expired — silently re-verify by phone; if it recurs, ask them to resend |
+| `UNKNOWN_COMPANY` | 422 | invalid `company` | Config error — alert ops |
+| `INTERNAL_ERROR` | 500 | Unexpected | System error — apologise, retry later |
+
 ### 6.2b Capture lead — `POST /api/v1/inbound/capture_lead`
 
 First-contact capture for an unrecognised sender. Call when `/query/customer` returns `not_found`, before any RFQ.
@@ -312,7 +381,6 @@ First-contact capture for an unrecognised sender. Call when `/query/customer` re
 | `action` | enum | `created` (new) / `found` (existing open guest lead) |
 | `lead_ref` | string | Internal `crm.lead` id |
 | `escalated` | bool | `true` if a follow-up activity was scheduled on this call |
-| `next_step_message` | string\|null | |
 
 Find-or-creates **one** open `crm.lead` per E.164-normalised phone, so repeated calls (and a later RFQ on the guest path) reuse the same lead. The enquiry (`subject`/`note`) is recorded on the lead's **chatter** (internal, notification-free `_message_log`), building a conversation trail across contacts; `subject` also seeds the Notes field on a new lead. Set `escalate: true` for enquiries that need human follow-up — it schedules a `mail.activity` "To Do" assigned to the lead's salesperson (else `sensoft_chatbot.followup_user_id`), skipped if the lead already has an open activity. A **guest RFQ** (`/inbound/chatbot_quotation`) always escalates automatically, since a quotation needs a human.
 
@@ -335,10 +403,17 @@ curl -X POST "https://erp.sensoft.cloud/api/v1/inbound/capture_lead" \
   "record_type": "lead",
   "action": "created",
   "lead_ref": "138",
-  "escalated": true,
-  "next_step_message": "Thanks for reaching out! How can we help you today?"
+  "escalated": true
 }
 ```
+
+**Errors** — reject envelope `{ status:"error", code, ref }` (see §9).
+
+| `code` | HTTP | When | Chatbot handling |
+|---|---|---|---|
+| `MISSING_CUSTOMER` | 422 | No `guest_contact.phone` | Internal bug — ensure the phone is sent |
+| `UNKNOWN_COMPANY` | 422 | invalid `company` | Config error — alert ops |
+| `INTERNAL_ERROR` | 500 | Unexpected | System error — apologise, retry later |
 
 ### 6.3 Submit RFQ — `POST /api/v1/inbound/chatbot_quotation`
 
@@ -367,7 +442,6 @@ Create the draft. **Hybrid:** a `customer_ref` yields a draft `sale.order`; a `g
 | `odoo_order_id` | int\|null | |
 | `line_count` | int | Accepted lines |
 | `rejected_items` | array\|null | `{ item_code, reason }` for dropped lines (see §9.2) |
-| `next_step_message` | string\|null | Surface to the customer |
 
 **Example** — known customer
 
@@ -391,8 +465,7 @@ curl -X POST "https://erp.sensoft.cloud/api/v1/inbound/chatbot_quotation" \
   "lead_ref": null,
   "odoo_order_id": 91,
   "line_count": 1,
-  "rejected_items": null,
-  "next_step_message": "Thanks! Our team will confirm pricing and delivery shortly."
+  "rejected_items": null
 }
 ```
 
@@ -417,12 +490,22 @@ curl -X POST "https://erp.sensoft.cloud/api/v1/inbound/chatbot_quotation" \
   "quotation_ref": null,
   "lead_ref": "138",
   "line_count": 1,
-  "rejected_items": null,
-  "next_step_message": "Thanks! Our team will reach out to prepare your quotation."
+  "rejected_items": null
 }
 ```
 
-Surface `next_step_message` to the customer; handle `rejected_items` per §9.2.
+The module returns facts only — the chatbot composes its own customer reply from `record_type`/`action`/`rejected_items` (and the per-endpoint **Errors** tables below). Handle `rejected_items` per §9.2.
+
+**Errors** — reject envelope `{ status:"error", code, ref, detail? }` (see §9). A successful submit may still include `rejected_items` (a **200**, partial) — see §9.2.
+
+| `code` | HTTP | When | Chatbot handling |
+|---|---|---|---|
+| `MISSING_IDEMPOTENCY_KEY` | 422 | No `idempotency_key` | Internal bug — mint one and retry |
+| `MISSING_CUSTOMER` | 422 | Neither `customer_ref` nor `guest_contact.phone` | Collect a guest contact, then resubmit |
+| `INVALID_CUSTOMER_REF` | 422 | Token invalid / expired (note: 422 here, 401 on `order_status`) | Session expired — re-verify by phone, then resubmit |
+| `EMPTY_DOCUMENT` | 422 | No lines, or all lines failed validation | Tell the customer the items couldn't be added; re-collect (see `detail.rejected`) |
+| `UNKNOWN_COMPANY` | 422 | invalid `company` | Config error — alert ops |
+| `INTERNAL_ERROR` | 500 | Unexpected | System error — apologise, retry with the same `idempotency_key` |
 
 ---
 
@@ -454,7 +537,7 @@ sequenceDiagram
     ORC->>API: POST /inbound/chatbot_quotation {guest_contact, lines, key}
     API-->>ORC: record_type=lead, lead_ref
   end
-  ORC->>WA: next_step_message
+  ORC->>WA: reply (composed by the bot)
 ```
 
 **Branch selection:** the orchestrator chooses the submit branch from `match_status` captured at recognise time — `matched` → send `customer_ref`; `not_found` (or `multiple_match` that the flow couldn't disambiguate) → collect a name and send `guest_contact`.
