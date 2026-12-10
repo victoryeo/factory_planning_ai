@@ -1,4 +1,4 @@
-# README: AI-Powered Planning Software for Noodle Factory
+# README: AI-Powered Planning Software for Food Production Factory
 
 ai-planner/ai-engine: AI planner backend  
 ai-planner/frontend: AI planner frontend
